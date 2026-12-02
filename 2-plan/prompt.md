@@ -2,7 +2,7 @@
 
 You have a design that says what the solution is. Turn it into the order things get built in.
 
-Use **`uipath-planner`** again to derive the task list from `sdd.md` into `tasks.md` at the folder's root: what gets built, in what order, by which skill, and where you stop to check.
+Write the task list from `sdd.md` into `tasks.md` at the folder's root yourself: what gets built, in what order, by which skill, and where you stop to check. The planner designs; it does not write this list. If it offers a genome instead, decline: this exercise is built one block at a time from `tasks.md`.
 
 Guidelines:
 - Nothing binds to something unbuilt. Whatever is referenced by name comes first: the models, the automations, the claim entity, the solution the case and the Agents live in, the review app.

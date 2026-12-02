@@ -23,7 +23,7 @@ Seven stages, three documents, one routing file. The documents are **not** inter
 | 0 | Discovery & suitability | BA | `uipath-automation-discovery` | discovery report, estate inventory | suitability ∈ proceed / proceed-with-redesign / partial / do-not-automate |
 | 1 | PDD | BA, with the business | template, or a process-capture tool | `pdd.md` + sample data + as-is/to-be maps | **business sign-off** |
 | 2 | SDD | Solution Architect | `uipath-planner`, or the host skill's own design phase | the design document | `Status: ready`, template conformance |
-| 3 | Plan | architect / lead dev | `uipath-planner` Lane A | `tasks.md` | every element has a task; leaves before consumers |
+| 3 | Plan | architect / lead dev | written from `sdd.md` in the planner's task-row format | `tasks.md` | every element has a task; leaves before consumers |
 | 4 | Implement | developer | one specialist per task | artifacts + a provenance sidecar | every `Validate:` passes |
 | 5 | Verify | dev / QA / architect | `uipath-test`, `uipath-review` | test results, graded review | 0 Critical, traceability complete |
 | 6 | Ship | dev / DevOps | `uipath-solution`, `uipath-platform` | packed `.uipx`, deployment, runbook | production readiness sign-off — this exercise stops here at the runbook (`5-ship`) |
@@ -94,7 +94,7 @@ Gating all of it, the **constraint gate**: a product unavailable on the delivery
 | Data Fabric field schemas | the platform specialist, under a preview→apply gate |
 | Connection ids, folder paths, identities | design-time grounding or build-time discovery |
 | Connector payload schemas | the build phase |
-| the implementation task list | Lane A |
+| the implementation task list | the plan step, from `sdd.md` |
 
 ## Stage 3 — the plan
 

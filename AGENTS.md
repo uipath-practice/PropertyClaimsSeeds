@@ -19,7 +19,7 @@ Paths in this seed are relative to this folder. A block ships `prompt.md` (what 
 
 Your seat — folder, buckets, solution, claim record — is yours and disposable; the claims are synthetic and no letter is ever delivered. **Creating, publishing, deploying, uninstalling, deleting what you made and starting real runs are authorised in advance**, as often as you need. Do not pause for approval — a build that stops at the deploy gate proves nothing.
 
-**This approval answers your skills' confirmation gates, by name:** creating `ClaimCase_<seat>` with the schema in `contracts/claim-entity.md`, altering that schema, and writing, updating and deleting its records (Data Fabric Rules 0 and 14); uploading, packing, publishing, deploying and debugging `ClaimCase-<seat>`, its agents, its case and your two apps (agents Rule 6, case Rule 13). Do not stop to ask.
+**This approval answers your skills' confirmation gates, by name:** creating `ClaimCase_<seat>` with the schema in `contracts/claim-entity.md`, altering that schema, and writing, updating and deleting its records (the Data Fabric confirmation before a create or a delete); uploading, packing, publishing, deploying, debugging and running `ClaimCase-<seat>`, its agents, its case and your two apps (the agents and case skills' confirmation before a deploy, a debug or a real run). Do not stop to ask.
 
 **Your harness may refuse what this grants.** Uploads, recovery verbs (uninstall, delete a process, cancel an instance) and even a plain edit of your own case plan or `sdd.md` have been refused mid-block. Ask your operator to allow the whole loop before the first deploy: pack, publish, deploy, upload, and edits to the case files under `Build/` and to `sdd.md`.
 
@@ -29,19 +29,21 @@ Your seat — folder, buckets, solution, claim record — is yours and disposabl
 
 **Names come from the contracts. Do not invent them and do not improve them** — a better name breaks a binding three blocks later, silently. [`CONFIG.md`](CONFIG.md) and [`contracts/claim-entity.md`](contracts/claim-entity.md) have them.
 
+**On macOS the shell is zsh, and an unquoted `$x` is one word**: `set -- $pair` or `uip … $args` passes the whole string as one argument, and the job runs Successful with the wrong inputs. Start claims and loop over ids with a shell function taking explicit arguments, or an array (`"${args[@]}"`), and read the inputs back with `uip or jobs get`. Put a timeout on every `uip` call inside a wait loop; one call can hang for minutes.
+
 **Verify, do not assume.** Nearly every *not found* is a wrong folder, tenant, scope or stale cache — check [`known-issues/`](known-issues/) and `uip login status` before believing an empty list.
 
 **Read the block's `cookbook.md` before you start it, after its `prompt.md`.** The prompt says what to build and when it is done; the cookbook says how it is built on this tenant, and its *How it is built here* section is part of the request. When something fails, read the cookbook again before searching further.
 
-**`uip --help` and the installed skills are ahead of any document here.** Where they disagree with a cookbook, the tool wins — and log the disagreement.
+**`uip --help` and the installed skills are ahead of any document here.** Where they disagree with a cookbook, try the tool's way first. Where it cannot meet a contract of this exercise (a name, a folder, a shape in `contracts/`), the cookbook's way is the measured fallback. Either way, log which you took and why.
 
 **Load the right skill for the block, and only that one:**
 
 | Block | Skill |
 |---|---|
-| Design · Plan | `uipath-planner` designs, then derives the tasks |
+| Design · Plan | `uipath-planner` designs; you write the task list from the design (`2-plan`) |
 | Build: IXP Extraction · Data Fabric Entity · Agents · Case Plan · Run · Coded Action App | `uipath-ixp` · `uipath-platform` · `uipath-agents` · `uipath-maestro-case` · `uipath-solution` · `uipath-coded-apps` |
-| Verify · Hand over | `uipath-platform`, `uipath-troubleshoot` · `uipath-solution`, and `uipath-planner` for the as-built `sdd.md` — the planner is the sole author of a case SDD (its Rule 13) |
+| Verify · Hand over | `uipath-platform`, `uipath-troubleshoot` · `uipath-solution`, and `uipath-planner` for the as-built `sdd.md` — the planner is the only author of a case SDD |
 | Process app | `uipath-coded-apps` — its **web-app** path: not the action-app path, and not its dashboard generator, which is wired to Insights rather than to your claim record |
 
 Three near-misses that have each cost time: **`uipath-maestro-bpmn` is not the case skill** — a case compiles to a file whose name ends `.bpmn`, which is not authored by hand. **`uipath-maestro-flow` is not used here at all.** **`uipath-test` drives Test Manager**, which is not what Verify does.

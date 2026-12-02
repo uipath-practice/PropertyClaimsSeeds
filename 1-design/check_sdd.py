@@ -36,9 +36,11 @@ except AttributeError:
 SECTIONS = ["## Section 1: Case Definition", "## Section 2: Stages & Tasks",
             "## Section 3: Personas & App Views", "## Section 4: Integrations"]
 SUBHEADS = ["### Case Metadata", "### Case Variables", "### Case Exit Conditions"]
+# `uip maestro case task-types list` prints the current set; the four on the last line arrived with skills 1.207.
 TASK_TYPES = {"action", "process", "agent", "rpa", "api-workflow", "function", "business-rule",
               "case-management", "execute-connector-activity", "flow-process", "http-request",
-              "wait-for-connector", "wait-for-timer"}
+              "wait-for-connector", "wait-for-timer",
+              "script", "document-extraction", "external-agent", "external-workflow"}
 # Judgement work must not land on a deterministic runner, and vice versa.
 JUDGEMENT_TYPES = {"agent"}
 DETERMINISTIC_TYPES = {"rpa", "api-workflow", "function", "business-rule", "execute-connector-activity"}
@@ -48,7 +50,7 @@ PROVIDED = ["Retrieve Property Claim", "Extract Claim Data", "Retrieve Policy Do
             "Retrieve Previous Claims", "Retrieve Inspection Report", "Client Notification"]
 
 # Their argument names, as `uip or packages entry-points` returned them on 2026-08-28 at the
-# versions then deployed (propery-insurance-claims 1.0.39, arguments unchanged from 1.0.38 · Extract.Claim.Data._IXP_ 1.0.2 ·
+# versions then deployed (propery-insurance-claims 1.0.39, arguments unchanged through 1.0.41 · Extract.Claim.Data._IXP_ 1.0.2, unchanged in 1.0.3 ·
 # Retrieve.Policy.Document, Retrieve.Previous.Claims, Retrieve.Inspection.Report 1.0.0 ·
 # Client.Notification 1.1.4) — for ARG-1. The contract says the platform is authoritative:
 # if entry-points disagrees with this list, the platform wins, this list is updated, and the
@@ -155,40 +157,61 @@ def check_structure(text, r):
     return ts
 
 
-def _planner_file(*rel):
-    """The first installed copy of a planner file, or None. Lines 1.204+ ship no audit script."""
+def _planner_roots():
+    """Every installed copy of the planner skill, newest-looking first. Skills move files between
+    lines, so files are found by name inside a root, never by a fixed path."""
+    import glob, os
+    roots = [os.path.expanduser(p) for p in ("~/.agents/skills/uipath-planner", "~/.uipath/.skills/skills/uipath-planner",
+                                             "~/.config/opencode/skills/uipath-planner", "~/.claude/skills/uipath-planner")]
+    roots += sorted(glob.glob(os.path.expanduser("~/.claude/plugins/cache/*/uipath/*/skills/uipath-planner")), reverse=True)
+    return [r for r in roots if os.path.isdir(r)]
+
+
+def _planner_file(*names):
+    """The first installed planner file with one of these base names, or None."""
     import os
-    for root in ("~/.agents/skills/uipath-planner", "~/.uipath/.skills/skills/uipath-planner"):
-        for rp in rel:
-            pth = os.path.expanduser(f"{root}/{rp}")
-            if os.path.exists(pth):
-                return pth
+    for root in _planner_roots():
+        for dirpath, _dirs, files in os.walk(root):
+            for n in names:
+                if n in files:
+                    return os.path.join(dirpath, n)
     return None
 
 
-AUDIT = ("scripts/case/audit_sdd.py", "scripts/audit_sdd.py")
-CHECKLIST = ("references/case/case-sdd-conformance-checklist.md",)
+AUDIT = ("audit_sdd.py",)                       # lines up to 1.203
+SHAPE_SCRIPT = ("case-sdd-check.mjs",)          # lines 1.207+: the planner's mechanical shape check
+CHECKLIST = ("case-review-and-conformance-guide.md", "case-sdd-conformance-checklist.md")
+
+
+def _run_planner_check(sdd_path):
+    """Run whichever shape check the installed planner ships. (ran, ok, output lines)."""
+    import shutil, subprocess
+    audit = _planner_file(*AUDIT)
+    if audit:
+        res = subprocess.run([sys.executable, audit, sdd_path], capture_output=True, text=True)
+        out = (res.stdout + res.stderr).strip()
+        return True, res.returncode == 0 and "AUDIT FAIL" not in out, [l.strip() for l in out.splitlines() if l.strip() and "AUDIT FAIL" not in l]
+    script = _planner_file(*SHAPE_SCRIPT)
+    if script and shutil.which("node"):
+        res = subprocess.run(["node", script, sdd_path], capture_output=True, text=True)
+        out = (res.stdout + res.stderr).strip()
+        return True, res.returncode == 0, [l.strip() for l in out.splitlines() if l.strip()]
+    return False, False, []
 
 
 def check_planner_audit(sdd_path, r):
     """Run the planner's own shape audit so the designer runs one command. SHAPE-5 carries its
     findings; a missing audit script is a note, not a pass."""
-    import subprocess
-    audit = _planner_file(*AUDIT)
-    if not audit:
-        if _planner_file(*CHECKLIST):
-            r.add("NOTE", "SHAPE-0", "this planner line has no audit script; its shape gate is the conformance checklist "
-                                     "(`uipath-planner/references/case/case-sdd-conformance-checklist.md`), which the planner "
-                                     "walks before it sets `Status | ready`. This checker does not repeat it — the skills are current")
-        else:
-            r.add("NOTE", "SHAPE-0", "found neither the planner's audit script nor its conformance checklist — check the skills "
-                                     "line against `CONFIG.md`, *Toolchain*, and walk the template's validation footer by hand")
+    ran, ok, lines = _run_planner_check(sdd_path)
+    if ran:
+        if not ok:
+            r.add("FAIL", "SHAPE-5", "the planner's own shape check fails: " + " · ".join(lines[:6]))
         return
-    res = subprocess.run([sys.executable, audit, sdd_path], capture_output=True, text=True)
-    out = (res.stdout + res.stderr).strip()
-    if res.returncode != 0 or "AUDIT FAIL" in out:
-        lines = [l.strip() for l in out.splitlines() if l.strip() and "AUDIT FAIL" not in l]
-        r.add("FAIL", "SHAPE-5", "the planner's audit fails: " + " · ".join(lines[:6]))
+    if _planner_file(*CHECKLIST):
+        r.add("NOTE", "SHAPE-0", "found the planner's conformance checklist but no shape script it can run (or no `node`); "
+                                 "the planner walks the checklist before it sets `Status | ready`")
+    else:
+        r.add("NOTE", "SHAPE-0", "found no installed `uipath-planner` skill — run `uip skills install` (`CONFIG.md`, *Toolchain*)")
 
 
 def check_handoff(text, r):
@@ -213,6 +236,16 @@ def check_handoff(text, r):
                     break
 
 
+def check_task_names(text, tasks, r):
+    """NAME-2 — a task named like a stage. The planner's naming rule makes a stage label unique across
+    every node label; neither its shape script nor convert catches it (measured 2026-12-01)."""
+    stages = {re.sub(r'\s*\([^)]*\)\s*$', '', m.group(1)).strip().strip('`').strip().lower()
+              for m in re.finditer(r'^### (?:Secondary Stage|Stage \d+)\s*:?\s*(.+)$', text, re.M)}
+    for t in tasks:
+        if t["name"].strip().strip('`').lower() in stages:
+            r.add("WARN", "NAME-2", f"Task {t['num']} is named {t['name']!r}, the same as a stage — rename the task")
+
+
 def check_tasks(tasks, r):
     for t in tasks:
         m = re.search(r'\*\*Type:\*\*\s*`?([a-z-]+)`?', t["body"])
@@ -222,7 +255,8 @@ def check_tasks(tasks, r):
         ty = m.group(1)
         t["type"] = ty
         if ty not in TASK_TYPES:
-            r.add("FAIL", "TYPE-2", f"Task {t['num']} type {ty!r} is not one of the nine the build accepts")
+            r.add("FAIL", "TYPE-2", f"Task {t['num']} type {ty!r} is not a task type the build accepts "
+                                    "(`uip maestro case task-types list`)")
         # an action task with no outcome named is a human gate nobody can answer
         if ty == "action" and not re.search(r'\*\*Actions:?\*\*|\| *Button *\|', t["body"]):
             r.add("WARN", "TYPE-3", f"Task {t['num']} is `action` but names no outcome buttons")
@@ -375,6 +409,8 @@ def check_platform_fidelity(text, r, tasks):
     for at, raw, _bare in js_exprs(text):
         # Text inside a string literal is not code: "…the dwelling limit (BR-44)" calls nothing.
         expr = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', '""', raw)
+        # …and nor is a regex literal: `.replace(/\B(?=(\d{3})+(?!\d))/g, ",")` calls no `B`.
+        expr = re.sub(r'(?<=[(,=:\[!&|?{};])\s*/(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\n])+/[gimsuy]*', ' ""', expr)
         for c in re.finditer(r'(?<![\.\w$])([A-Za-z_$][A-Za-z0-9_$]*)\s*\(', expr):
             name = c.group(1)
             if name in JS_GLOBALS or name in ("if", "for", "while", "switch", "return", "function", "typeof", "catch", "try", "new", "throw"):
@@ -445,15 +481,10 @@ def check_platform_fidelity(text, r, tasks):
                                      "under **Inputs:** binds nothing; the build needs a row per field (name, type, binding)")
     # HANDOFF-4 — the header may say `Template validation | passed` only if the planner's audit passes.
     if re.search(r'Template validation\*?\*?\s*\|\s*passed', text, re.I):
-        import subprocess
-        audit = _planner_file(*AUDIT)
-        if audit and tasks and tasks[0].get("_sdd_path"):
-            res = subprocess.run([sys.executable, audit, tasks[0]["_sdd_path"]], capture_output=True, text=True)
-            if res.returncode != 0 or "AUDIT FAIL" in (res.stdout + res.stderr):
-                r.add("FAIL", "HANDOFF-4", "the Planner Handoff header says `Template validation | passed` and the planner's "
-                                           "audit_sdd.py exits non-zero — run the audit, repair, then flip the header")
-        elif not audit and not _planner_file(*CHECKLIST):
-            r.add("NOTE", "HANDOFF-4", "cannot find the planner's audit script or checklist to confirm `Template validation | passed`")
+        ran, ok, _lines = _run_planner_check(tasks[0]["_sdd_path"]) if tasks and tasks[0].get("_sdd_path") else (False, False, [])
+        if ran and not ok:
+            r.add("FAIL", "HANDOFF-4", "the Planner Handoff header says `Template validation | passed` and the planner's "
+                                       "own shape check fails (SHAPE-5) — repair, then flip the header")
     elif re.search(r'Status\*?\*?\s*\|\s*ready', text, re.I) and re.search(r'Template validation\*?\*?\s*\|\s*pending', text, re.I):
         r.add("FAIL", "HANDOFF-4", "the header says `Status | ready` and `Template validation | pending` — the planner flips both "
                                    "together, after its conformance checklist passes; walk it, repair, then flip")
@@ -606,6 +637,9 @@ def check_case_sla(text, pdd, r):
         return
     cell = d.group(1)
     n = re.search(r'P(\d+)D\b', cell) or re.search(r'(\d+)\s*(?:d\b|days?\b|business\s+days?\b)', cell, re.I)
+    w = re.search(r'P(\d+)W\b', cell) or re.search(r'(\d+)\s*(?:w\b|weeks?\b)', cell, re.I)
+    if not n and w:                                    # a platform week is five business days
+        n = re.match(r'(\d+)', str(int(w.group(1)) * 5))
     if not n:
         r.add("NOTE", "SLA-3", f"Case-Level SLA {cell!r} is not a day count this script can compare "
                                f"with the PDD's {want} business days")
@@ -911,6 +945,7 @@ def main():
     check_planner_audit(a.sdd, r)
     check_handoff(text, r)
     check_tasks(tasks, r)
+    check_task_names(text, tasks, r)
     check_bindings(text, r, tasks)
     check_platform_fidelity(text, r, tasks)
     check_design_safety(text, r, tasks)

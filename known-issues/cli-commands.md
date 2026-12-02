@@ -20,11 +20,11 @@ It reads as *no arguments*, not *no such version* — read the version from `uip
 
 ## `tasks assign` with a folder, `attachments download` to a directory
 
-`uip tasks assign` refuses `--folder-key`, while `uip tasks data get` and `uip tasks complete` need it — assign without, complete with. `uip or attachments download <id> -d <path>` takes a **file** path; given a directory it hangs.
+`uip tasks assign` refuses `--folder-key`, while `uip tasks data get` and `uip tasks complete` need it — assign without, complete with. `uip or attachments download <id> -d <path>` takes a **file** path; given a directory it hangs, and given a file it can still write the whole file and not exit. Check the file (a PDF ends `%%EOF`) and stop the process rather than wait.
 
 ## Warnings mixed into the output you parse
 
-`uip solution upload --output json` prints `[WARN]` lines on stdout before the JSON, so a JSON parse of the whole capture fails at line 1 — find the envelope (`{`) first, or read `"Action": "Overwritten"`. `uip maestro case spec` writes its `[WARN]` lines to stderr: keep `2>&1` out of the redirect that saves the spec cache. In `--output-filter`, `contains(FullyQualifiedName, …)` fails on the tenant folders whose name is null; filter on `starts_with(Name, …)`.
+`uip solution upload --output json` prints `[WARN]` lines on stdout before the JSON, so a JSON parse of the whole capture fails at line 1 — find the envelope (`{`) first, or read `"Action": "Overwritten"`. `uip maestro case spec` writes its `[WARN]` lines to stderr: keep `2>&1` out of the redirect that saves the spec cache. In `--output-filter`, `contains(FullyQualifiedName, …)` fails on the tenant folders whose name is null; filter on `starts_with(Name, …)`. A list command refuses `--output-filter` without an explicit `--limit` (*requires an explicit --limit*), and the filter applies to the rows, not to `Data[]`.
 
 ## Instances and jobs that stop moving
 
@@ -34,3 +34,11 @@ It reads as *no arguments*, not *no such version* — read the version from `uip
 | A job sits `Pending` with no reason given | Kill it (`uip or jobs stop <key> --strategy Kill`) and start it again. |
 | `instance variables` answers HTTP 500 | Transient. Wait a few seconds and read again. |
 | A records or correspondence query returns exactly 50 rows | It pages at 50. Read the next page until it comes back short. |
+| A claim faults on an Agent task with `LLM provider returned HTTP 500` or `Serverless.Runtime.JobExecutionTimeout` | Transient, not your build: about one claim in twenty-five on a full run. `uip maestro case instance retry <instance id> --folder-key <-Deploy folder key>` reruns the failed task and the claim carries on. |
+| `jobs list` shows no `InputArguments` | Only `jobs get <key>` returns them. Read them back after starting a claim before trusting the run. |
+| `tasks get` returns the payload nested | It sits at `Data.Data`. |
+| Orchestrator lists case jobs as `Running` for claims that finished | Read the case instances (`uip maestro case instances list`), not the jobs list, for a case's state. |
+
+## zsh does not split a variable into words
+
+On macOS the shell is zsh, and an unquoted `$x` stays one word: `set -- $pair` or `uip … $args` passes the whole string as one argument. A claim started that way runs Successful with the wrong inputs (a claim id with a space in it, an empty profile). Use a shell function with explicit arguments, or an array (`args=(a b); uip … "${args[@]}"`).

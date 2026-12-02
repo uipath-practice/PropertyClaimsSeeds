@@ -27,7 +27,7 @@ cd ClaimCase-<seat>
 
 On Windows PowerShell: `Invoke-WebRequest -Uri <url> -OutFile seed.zip`, then `Expand-Archive seed.zip`.
 
-Then put your toolchain on the line this seed was tested on — the four commands are in [`CONFIG.md`](CONFIG.md), *Toolchain* — sign in, and open the folder in your editor:
+Then bring your toolchain up to the newest preview — the commands are in [`CONFIG.md`](CONFIG.md), *Toolchain* — sign in, and open the folder in your editor:
 
 ```bash
 uip login                    # the tenant CONFIG.md names

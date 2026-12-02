@@ -12,6 +12,9 @@
 
 | Issue | Fix |
 |---|---|
+| A claim faulted on an Agent task during a batch | Usually transient (`known-issues/cli-commands.md`, *Instances and jobs that stop moving*): retry the instance and score it; it is not a defect of your build unless it repeats on the same task. |
+| A scored claim has no letter row | Read the `Client Notification` job log before calling it a case defect: it can log the letter and then fail to write the `ClaimCorrespondence` row on a Data Service error while reporting Successful. |
+| You need the injector ids before the first batch | One `Retrieve Property Claim` job with `in_Discrepancy` set to `LIST_ME` faults in seconds and lists them all, without spending a case instance. |
 | An aimed run's answer key says nothing was planted | `auto-settle` silently drops a valid problem id, and an empty or unknown scenario draws a random claim. Pair the id with its scenario — `eligibility-fail` for `ELIG_*`, `review-fail` for `REVIEW_*`; a clean run is `auto-settle` with an empty id. Read the key's `AppliedDiscrepancies` before counting the run. |
 | You have revised a prompt twice and the number has not moved | **A prompt governs what an agent reports, not what it concludes.** Where the conclusion decides whether a claim reaches a human, put it in a case condition and stop revising. |
 | Closing a false escalation made a missed problem worse | The two failures mask each other: a claim escalated for the wrong reason still reached a human, and closing that reason sends the missed problem straight through. Measure detection and restraint on the **same** batch, never one at a time. |

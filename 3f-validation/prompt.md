@@ -11,6 +11,7 @@ Requirements:
 - What the app hands back: `contracts/review-task.md`. The case already binds it, so don't change it.
 - Where each part sits on the page: `3f-validation/layout.md`. The layout is decided; the styling is yours.
 - How it looks: `3f-validation/brand.md`, the company style.
+- Build the claim view as its own component, `src/ClaimScreen.tsx`, taking the task's fields, a data source and a `complete(outcome, data)` callback; `App.tsx` only adapts Action Center to it. The process app in block 6 imports it.
 
 Steps:
 1. Leave a claim waiting at each gate, and build against what your own Agents wrote on those records, not against data you imagined.

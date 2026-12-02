@@ -26,26 +26,21 @@ uip or folders list --all --limit 200 --output json --output-filter "[?starts_wi
 
 More than one result means you are seeing other people's. Yours is the one you were given.
 
-## Toolchain — pinned
+## Toolchain — latest preview
 
-The CLI line decides which skills you get, and this seed was tested on exactly this one. Be on it before the first block:
-
-| | |
-|---|---|
-| CLI line | `1.205` |
-| Channel | `preview` |
+Build on the newest preview of the CLI and its skills. The seed is tested on each new line as it ships, and nothing in it depends on one:
 
 ```bash
-uip config set version 1.205
 uip config set updateChannel preview
-uip update                      # the CLI and its tools move onto the line
-uip skills install              # the skills follow it
-uip --version                   # 1.205.x
+uip update                      # the CLI, its tools and the skills move to the newest preview
+uip skills install              # the skills for each coding agent you use
+uip --version                   # note it in PROGRESS.md before the first block
+npm install -g @uipath/maestro-builder-sdk   # the case skill builds with it; no package.json beside a .case.ts
 ```
 
-A different line means different skills. If this line is ever found broken, this table changes — nothing else in the seed names a version.
+**Claude Code takes its skills from its plugin**, not from the CLI: `/plugin` shows the `uipath` version; update it there if it is behind `uip skills install`. Other agents read the copies `uip skills install` writes.
 
-**The line holds; the patch moves.** The first `uip` call of each day updates each tool within the line, and `uip update` refreshes the skills as well, so a long build can change patch under you. Do neither while a block is running; if a tool's behaviour changes mid-run, `uip --version` and `uip tools list` say what moved. To hold an exact build, `uip config set version <exact version>`.
+**The patch moves.** The first call of each tool each day aligns it to the CLI's line, and `uip update` refreshes everything, so a long build can change under you. Neither while a block is running; if behaviour changes mid-run, `uip --version` and `uip tools list` say what moved. To hold an exact build for a whole day, `uip config freeze` (and `uip config unfreeze` after).
 
 ## What already exists
 
