@@ -12,6 +12,7 @@
 
 | Issue | Fix |
 |---|---|
+| Debug runs fail with HTTP 423, or a job faults *Entrypoint 'agent.json' not found* | Every `agent debug` re-uploads the whole solution: run one at a time. It prints output keys PascalCased (`OutEligibilityChecksJSON`); the job's real names are the `out_*` the case binds. |
 | `agent debug` fails (`unknown_error`, or *no personal robot*) | No personal workspace: test the Agents as jobs on the one deployment `3e` later updates. `uip solution pack` → `publish` → `deploy run --name ClaimCase-<seat> --folder-name ClaimCase-<seat>-Deploy --parent-folder-path ClaimCase-<seat>`, then `uip or jobs start <release Key> --folder-key <-Deploy key> --input-arguments '<inline JSON>' --wait-for-completion`; a file input is the whole job-attachment object a real job returned, plus `--attachment-id <id>`. |
 | A verdict the case compares as a string carries extra words | Give every verdict scalar a JSON-schema `enum` of its allowed values; the reason goes in its envelope. |
 | An Agent's output arrives downstream as broken JSON | The case's slice guard cut it mid-object. Set each budget from the longest measured output plus headroom, keep every consumer slice at least that budget, and test outputs against it. |
