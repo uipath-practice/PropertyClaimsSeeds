@@ -163,14 +163,19 @@ def _planner_roots():
     import glob, os
     roots = [os.path.expanduser(p) for p in ("~/.agents/skills/uipath-planner", "~/.uipath/.skills/skills/uipath-planner",
                                              "~/.config/opencode/skills/uipath-planner", "~/.claude/skills/uipath-planner")]
-    roots += sorted(glob.glob(os.path.expanduser("~/.claude/plugins/cache/*/uipath/*/skills/uipath-planner")), reverse=True)
+    def ver(path):                                    # .../uipath/<1.207.0>/skills/... newest first
+        part = path.split(os.sep + "uipath" + os.sep)[-1].split(os.sep)[0]
+        return tuple(int(x) if x.isdigit() else 0 for x in re.split(r"[.-]", part))
+    roots += sorted(glob.glob(os.path.expanduser("~/.claude/plugins/cache/*/uipath/*/skills/uipath-planner")), key=ver, reverse=True)
     return [r for r in roots if os.path.isdir(r)]
 
 
 def _planner_file(*names):
-    """The first installed planner file with one of these base names, or None."""
+    """A planner file with one of these base names, from the newest installed copy only — an older copy
+    elsewhere on the machine (a stale plugin cache) is never a fallback. None when that copy lacks it."""
     import os
-    for root in _planner_roots():
+    roots = _planner_roots()
+    for root in roots[:1]:
         for dirpath, _dirs, files in os.walk(root):
             for n in names:
                 if n in files:
@@ -184,18 +189,20 @@ CHECKLIST = ("case-review-and-conformance-guide.md", "case-sdd-conformance-check
 
 
 def _run_planner_check(sdd_path):
-    """Run whichever shape check the installed planner ships. (ran, ok, output lines)."""
+    """Run whichever shape check the installed planner ships. (ran, ok, output lines).
+    The current shape script wins over an old audit script anywhere on the machine: a stale plugin
+    cache (1.202) still holds `audit_sdd.py`, whose task-type list predates `script` (2026-12-02)."""
     import shutil, subprocess
-    audit = _planner_file(*AUDIT)
-    if audit:
-        res = subprocess.run([sys.executable, audit, sdd_path], capture_output=True, text=True)
-        out = (res.stdout + res.stderr).strip()
-        return True, res.returncode == 0 and "AUDIT FAIL" not in out, [l.strip() for l in out.splitlines() if l.strip() and "AUDIT FAIL" not in l]
     script = _planner_file(*SHAPE_SCRIPT)
     if script and shutil.which("node"):
         res = subprocess.run(["node", script, sdd_path], capture_output=True, text=True)
         out = (res.stdout + res.stderr).strip()
         return True, res.returncode == 0, [l.strip() for l in out.splitlines() if l.strip()]
+    audit = _planner_file(*AUDIT)
+    if audit:
+        res = subprocess.run([sys.executable, audit, sdd_path], capture_output=True, text=True)
+        out = (res.stdout + res.stderr).strip()
+        return True, res.returncode == 0 and "AUDIT FAIL" not in out, [l.strip() for l in out.splitlines() if l.strip() and "AUDIT FAIL" not in l]
     return False, False, []
 
 
@@ -208,8 +215,8 @@ def check_planner_audit(sdd_path, r):
             r.add("FAIL", "SHAPE-5", "the planner's own shape check fails: " + " · ".join(lines[:6]))
         return
     if _planner_file(*CHECKLIST):
-        r.add("NOTE", "SHAPE-0", "found the planner's conformance checklist but no shape script it can run (or no `node`); "
-                                 "the planner walks the checklist before it sets `Status | ready`")
+        r.add("NOTE", "SHAPE-0", f"the newest installed planner ({_planner_roots()[0]}) ships no shape script this checker can run "
+                                 "(or `node` is missing); the planner walks its conformance checklist before it sets `Status | ready`")
     else:
         r.add("NOTE", "SHAPE-0", "found no installed `uipath-planner` skill — run `uip skills install` (`CONFIG.md`, *Toolchain*)")
 
