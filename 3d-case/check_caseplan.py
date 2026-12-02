@@ -593,7 +593,7 @@ for tid, (stage, task) in by_id.items():
 #
 # Where an output row's `id` differs from its `var` (the reassign shape), the id reads null in
 # conditions at run time; only the variable it writes carries the value. A stage gated on the
-# id never moves (`3e-run/cookbook.md`).
+# id never moves.
 reassigned = {}
 for node in doc['nodes']:
     for group in (node['data'].get('tasks') or []):

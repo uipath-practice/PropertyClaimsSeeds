@@ -115,11 +115,11 @@ reviewRequired  =js:(vars.isEligible === false || vars.isComplete === false)
 
 So a *normaliser* component is not needed either. What **is** worth surfacing as a plain scalar is anything read in more than one place — and the component that already produces the value is where to surface it, not a new component downstream of it.
 
-**Two things decide which activity version you need**, and getting it wrong costs a day: a **tenant-level** entity works with the default activities, a **folder-scoped** one needs the V3 form. Yours is folder-scoped (`CONFIG.md`), so see `3d-case/cookbook.md`, *Writing to a folder-scoped entity* — and read the V3 form's parameter names from `uip is resources describe` on the day you build; they are `PREVIEW` and have moved once.
+**Two things decide which activity version you need**, and getting it wrong costs a day: a **tenant-level** entity works with the default activities, a **folder-scoped** one needs the V3 form. Yours is folder-scoped (`CONFIG.md`), so see `3d-case/cookbook.md`, *Writing to a folder-scoped entity* — and read the V3 form's parameter names from `uip is resources describe` on the day you build; they have moved once.
 
 ## How the write actually behaves
 
-**`claimId` is unique, and the platform enforces it.** A second row for the same claim is refused — `Value uniqueness violation … Error Number: 2627`, naming neither the claim nor the case — so a case re-run for a claim that already has a row faults on its very first write. Every run is a new claim, or the old row is deleted first (`3e-run/cookbook.md`).
+**`claimId` is unique, and the platform enforces it.** A second row for the same claim is refused — `Value uniqueness violation … Error Number: 2627`, naming neither the claim nor the case — so a case re-run for a claim that already has a row faults on its very first write. Every run is a new claim, or the old row is deleted first.
 
 **`DATE` accepts what the extraction emits.** `"2026-07-28T00:00:00"` goes in, `2026-07-28` comes out — bind `DateOfIncident.Value` straight through; a read-back comparison compares the date part. `DECIMAL` keeps cents, `DATETIME_WITH_TZ` keeps its offset to the millisecond, a 9,000-character `MULTILINE_TEXT` comes back byte-identical.
 

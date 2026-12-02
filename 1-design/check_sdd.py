@@ -195,12 +195,13 @@ def _run_planner_check(sdd_path):
     import shutil, subprocess
     script = _planner_file(*SHAPE_SCRIPT)
     if script and shutil.which("node"):
-        res = subprocess.run(["node", script, sdd_path], capture_output=True, text=True)
+        res = subprocess.run(["node", script, sdd_path], capture_output=True, text=True, encoding="utf-8", errors="replace")
         out = (res.stdout + res.stderr).strip()
         return True, res.returncode == 0, [l.strip() for l in out.splitlines() if l.strip()]
     audit = _planner_file(*AUDIT)
     if audit:
-        res = subprocess.run([sys.executable, audit, sdd_path], capture_output=True, text=True)
+        res = subprocess.run([sys.executable, audit, sdd_path], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                             env={**__import__("os").environ, "PYTHONUTF8": "1"})
         out = (res.stdout + res.stderr).strip()
         return True, res.returncode == 0 and "AUDIT FAIL" not in out, [l.strip() for l in out.splitlines() if l.strip() and "AUDIT FAIL" not in l]
     return False, False, []
@@ -274,7 +275,7 @@ def check_tasks(tasks, r):
         if ty == "process" and any(name.lower() in t["body"].lower() for name in PROVIDED):
             r.add("WARN", "TYPE-4", f"Task {t['num']} ({t['name'][:40]}) binds a provided Orchestrator automation as "
                                     "`process` — on this tenant that resolves against an empty registry; bind it as `rpa` "
-                                    "(measured 2026-08-27, `3d-case/cookbook.md`)")
+                                    "(`contracts/provided-processes.md`)")
         # The two gateways bind contracts/review-task.md; a renamed output binds to nothing,
         # silently, and re-registering the app later clears both gateways. Measured: an SDD
         # named the second gate's settlement output `approvedSettlement` for `settlementJson`.

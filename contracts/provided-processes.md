@@ -13,7 +13,7 @@ uip or processes list --folder-key <your seat folder> --output json   # what is 
 uip or packages entry-points "<PackageId>:<Version>" --output json    # its exact I/O schema
 ```
 
-**Read the version out of the process list first** — not all six are on `1.0.0`, and `entry-points` at a wrong version does not tell you so (`known-issues/cli-commands.md`).
+**Read the version out of the process list first** — not all six are on `1.0.0`, and `entry-points` at a wrong version does not tell you so.
 
 **Expect more than one entry point.** `Retrieve Property Claim` has two, with different required arguments: one requires all five — `in_Scenario`, `in_Discrepancy`, `in_ClaimID`, `in_ProfileId`, `in_Seed` — and returns nothing; the other requires none and returns `out_ClaimID`. **Always supply all five**, empty strings (and `0` for `in_Seed`) where you are not aiming the run — valid against either, where supplying only `in_ClaimID` faults one of them with `170002`.
 
@@ -21,7 +21,7 @@ uip or packages entry-points "<PackageId>:<Version>" --output json    # its exac
 
 ## The six
 
-**In the case, each is an `rpa` task** — not `process`, which on this tenant resolves against an empty registry (`3d-case/cookbook.md`); the planner types them `process` and the design has to be corrected.
+**In the case, each is an `rpa` task** — not `process`, which on this tenant resolves against an empty registry; the planner types them `process` and the design has to be corrected.
 
 | Automation | Serves | Give it | Get back |
 |---|---|---|---|
