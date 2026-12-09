@@ -8,11 +8,11 @@ Then `uip agent debug Build/ClaimCase-<seat>/<Agent> --inputs "$(cat agent-input
 Agent on exactly what the case gave it. Run it from inside your seat folder. Agent jobs run in the
 deploy folder, not the seat folder. This pages at 50.
 """
-import argparse, json, subprocess, sys
+import argparse, json, shutil, subprocess, sys
 
 
 def uip(*args):
-    out = subprocess.run(["uip", *args, "--output", "json"], capture_output=True, text=True).stdout
+    out = subprocess.run([shutil.which("uip") or "uip", *args, "--output", "json"], capture_output=True, text=True).stdout
     return json.loads(out or "{}")
 
 

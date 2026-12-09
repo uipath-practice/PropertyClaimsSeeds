@@ -10,7 +10,7 @@
 
 | Issue | Fix |
 |---|---|
-| `deploy run` refuses: the package is already deployed | There is one deployment, `3c`'s: update it with `deploy run --config-file <config> --name ClaimCase-<seat> --yes`, or upgrade it in place, and read back that it is still one. |
+| `deploy run` refuses: the package is already deployed | There is one deployment (the first `deploy run`, in `3c` or here, installs it): change it with `deploy upgrade`, and read back that it is still one. `publish --wait` returns while the package is still *Pending*: wait until `deploy config get` succeeds. |
 | A case will not start: *Invalid package key format*, *Release key is required* | `uip maestro case process run "<dotted PackageId>" <deploy folder key> --release-key <release GUID> --inputs '{…}'`, the GUID from `uip or processes list --folder-key <deploy key>`. If it answers `unknown_error`, start it as a job: `uip or jobs start <release GUID> --folder-key <deploy key> --input-arguments '<inline JSON>'`. |
 | `solution deploy list` does not show your deployment | It is listed under the **parent** folder: `--folder-path ClaimCase-<seat>`. |
 | Writes fail on an unauthenticated connection, or a provided process faults *Bucket Not Found* (170002) | The generated config installs copies in `-Deploy`. Before the case's first install, `uip solution deploy config link` the Data Fabric connection to `Shared` and each provided process and bucket to `ClaimCase-<seat>`; `-Deploy` then holds only the case and seven Agents. |
@@ -23,12 +23,4 @@ Read the instance, not the job list: `instance element-executions` is the timeli
 | Issue | Fix |
 |---|---|
 | `uip tasks list` on the deploy folder returns 0 | **The task appears in the folder that holds the app**: list the seat folder. |
-| Completing a gate task | `uip tasks complete <id> --type AppTask --action <Action> --folder-key <seat folder> --data '<the task's data, spread, with the outputs set>'`: `--data` replaces the whole payload, so an omitted field is erased. |
-
-## What only a run shows
-
-| Issue | Fix |
-|---|---|
-| `Client Notification` jobs are `Successful` and `ClaimCorrespondence` has no row | **The proof of a letter is its row in the entity**, never the job status; a missing grant is your operator's to fix. |
-| A running claim faults after you deployed a new version | An instance keeps its version but resolves Agents against the current release. Recover each, one per command: `uip maestro case instance migrate <id> <version> --folder-key <deploy folder>`, then, once it has left `Upgrading`, `instance retry`. Upgrade between batches. |
-| A routing guard sends a claim down the wrong lane | Read the variable the firing task's output writes, not one an earlier task left. **Test for the outcome you want**: `'' !== 'Deny'` is true, so an unset decision sends a denied claim down the approved path. |
+| Completing a gate task | `uip tasks complete <id> --type AppTask --action <Action> --folder-key <seat folder> --data '<the task's data, spread, with the outputs set>'`: `--data` replaces the whole payload, so an omitted field is erased. At claim review `settlementJson` carries `overrides[]`, a reason on each changed line (`contracts/review-task.md`). |

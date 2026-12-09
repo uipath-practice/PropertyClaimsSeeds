@@ -222,7 +222,8 @@ for node in doc['nodes']:
                 # 2026-08-20 after the check fired twice on a plan that was correct.
                 if name in ENGINE_SUPPLIED or out.get('custom'):
                     continue
-                if not name.startswith('out_'):
+                # An Agent's outputs are its own schema's names, no prefix.
+                if not name.startswith('out_') and task.get('type') != 'agent':
                     kind = task.get('type')
                     article = 'an' if kind and kind[0] in 'aeiou' else 'a'
                     print(f'BAD OUTPUT  {task["id"]}.{name} — {article} {kind} output is named for the '
@@ -488,7 +489,7 @@ for stage in stages:
         if why:
             print(f'T-ZERO      {label}/{scope}/{cond["id"]} {why} — at case start every agent '
                   f'variable is empty and this throws, faulting the whole claim '
-                  f'(`3d-case/cookbook.md`, The whole claim faults at case start)')
+                  f'(`contracts/claim-entity.md`, *Every condition is evaluated once at case start*)')
             problems.append(cond['id'])
 
 # ------------------------------------------------- what `sdd convert` carries over from the SDD

@@ -14,13 +14,11 @@
 | Issue | Fix |
 |---|---|
 | A claim faulted on an Agent task during a batch | Transient (`known-issues/cli-commands.md`, *Instances and jobs that stop moving*): retry the instance and score it, unless it repeats on the same task. |
-| A scored claim has no letter row | Read the `Client Notification` job log first: it can log the letter, fail the row on a Data Service error, and still report Successful. |
 | You need the injector ids | One `Retrieve Property Claim` job with `in_Discrepancy` = `LIST_ME` faults in seconds and lists them, without a case instance. |
 | An aimed run's answer key says nothing was planted | `auto-settle` silently drops a problem id. Pair `ELIG_*` with `eligibility-fail`, `REVIEW_*` with `review-fail`, and read the key's `AppliedDiscrepancies` before counting the run. |
 | Two prompt revisions have not moved the number | A prompt governs what an Agent reports, not what it concludes. Where the conclusion decides whether a claim reaches a human, put it in a case condition. |
 
 ## Make each of the three cycles count
 
-- **Prove an Agent fix on what the case sent before you spend a batch**: `python3 4-verify/agent_inputs.py --deploy-folder-key <deploy folder> --agent <Agent> --instance <instance> --out in.json`, then run the Agent as a job on it (`3c-agents/cookbook.md`).
+- **Prove an Agent fix on what the case sent before you spend a batch**: `python3 4-verify/agent_inputs.py --deploy-folder-key <deploy folder> --agent <Agent> --instance <instance> --out in.json`, then `uip agent refresh` and `agent debug` on it, one at a time (or as a job, `3c-agents/cookbook.md`), and count a run only when its trace shows the new prompt.
 - **Regenerate each failing claim from the seed its key records** for the before-and-after, and give the rest of the batch fresh seeds.
-- **Measure detection and restraint on the same batch**: closing a false escalation can send a missed problem straight through.

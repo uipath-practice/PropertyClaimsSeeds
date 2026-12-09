@@ -12,9 +12,10 @@
 
 | Issue | Fix |
 |---|---|
+| A prompt edit has no effect in `agent debug` | Debug runs `.agent-builder/agent.json`, which only `uip agent refresh` regenerates: refresh after every edit, before debug or pack. |
 | Debug runs fail with HTTP 423, or a job faults *Entrypoint 'agent.json' not found* | Every `agent debug` re-uploads the whole solution: run one at a time. It prints output keys PascalCased (`OutEligibilityChecksJSON`); the job's real names are the `out_*` the case binds. |
-| `agent debug` fails (`unknown_error`, or *no personal robot*) | No personal workspace: test the Agents as jobs on the one deployment `3e` later updates. `uip solution pack` → `publish` → `deploy run --name ClaimCase-<seat> --folder-name ClaimCase-<seat>-Deploy --parent-folder-path ClaimCase-<seat>`, then `uip or jobs start <release Key> --folder-key <-Deploy key> --input-arguments '<inline JSON>' --wait-for-completion`; a file input is the whole job-attachment object a real job returned, plus `--attachment-id <id>`. |
-| A verdict the case compares as a string carries extra words | Give every verdict scalar a JSON-schema `enum` of its allowed values; the reason goes in its envelope. |
+| If `agent debug` fails with *no personal robot* | The account has no personal workspace: test the Agents as jobs on the one deployment `3e` later updates (`deploy run --name ClaimCase-<seat> --folder-name ClaimCase-<seat>-Deploy --parent-folder-path ClaimCase-<seat>`, then `uip or jobs start … --input-arguments '<inline JSON>' --wait-for-completion`; a file input also needs `--attachment-id`). In debug or a job, a file input is the whole attachment object a real job returned (`ID`, `FullName`, `MimeType`), never the id alone. |
+| Debug or a job refuses its input with HTTP 400 *InputArguments maximum length '10000'* | Give each downstream Agent a view of the upstream envelopes — only the keys it reads — built by the case. |
 | An Agent's output arrives downstream as broken JSON | The case's slice guard cut it mid-object. Set each budget from the longest measured output plus headroom, keep every consumer slice at least that budget, and test outputs against it. |
 | An unreadable input faults the claim | An Agent returns every field, objects never `null`: an unreadable figure is `-1`, a verdict the escalating value. Test each Agent on a real document of the wrong kind (the claim form as the policy). |
 | One planted problem is reported twice, or missed | Each Agent rules on its own §7 checks and **cites** the others' findings, never re-raises them. |

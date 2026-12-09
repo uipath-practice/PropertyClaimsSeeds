@@ -12,7 +12,7 @@ One per `PDD.md` §7 section, which is where the split comes from — the proces
 |---|---|---|
 | `EligibilityScreening` | whether the claim is worth investigating at all | §7.1, `BR-01`–`BR-05` |
 | `AssessmentReportValidation` | whether the assessor's report can be relied on | §7.2, `BR-06`–`BR-09` |
-| `CoverageAnalysis` | what the policy covers, item by item | §7.3, `BR-10`–`BR-16` |
+| `CoverageAnalysis` | what the policy covers, item by item | §7.3, `BR-10`–`BR-17` |
 | `SettlementCalculation` | what is payable, line by line, and every cap that bound it — from the assessor's report, the policy's limits and deductible, the claim history against the annual aggregate, the claim itself, **and `CoverageAnalysis`'s per-item verdict**: it computes over what §7.3 said is covered, it never re-decides coverage, so it runs after coverage, not beside it | §7.4, `BR-20`–`BR-29` |
 | `CredibilityAssessment` | whether the claim reads as told straight | §7.5, `BR-30`–`BR-33` |
 | `DecisionRecommendation` | the outcome, and what an adjuster's override does to it | §7.6 and §7.8, `BR-40`–`BR-45`, `BR-60`–`BR-62` |

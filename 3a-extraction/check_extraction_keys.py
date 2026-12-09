@@ -232,6 +232,9 @@ class Unit:
             return chain, j, j, False
         if re.search(r"Object\.(?:keys|values|entries)\(\s*$", self.M[max(0, i - 30):i]):
             NOTES.append((self.where(i), f"`{self.O[i:j].strip()}` is iterated by key; the keys read are not checked", chain))
+            # The call builds a new array: its callbacks index that, not the payload. Stop here.
+            self.refs.append((i, chain, True))
+            return chain, j, j, True
         chain, end = self.follow(i, j, chain)
         consumed = bool(CONSUMED.match(self.M, end))
         self.refs.append((i, chain, consumed))

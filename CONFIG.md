@@ -76,7 +76,7 @@ Likewise the claim entity is [yours to build](#the-claim-entity), not a service 
 | Solution, and every package it publishes | `ClaimCase-Jane` |
 | Deployment (`deploy run --name`) | `ClaimCase-Jane` — **exactly one, for the whole exercise** |
 | Solution folder you deploy into | `ClaimCase-Jane-Deploy`, under your seat folder |
-| **Claim record** | **`ClaimCase_Jane`** — underscore, not hyphen |
+| **Claim record** | **`ClaimCaseJane`** — letters and digits only (Data Fabric refuses `_` and `-`) |
 | **Coded Action App** | **`claim-review-jane`** — lower case; deployed into `ClaimCase-Jane`, the seat folder, not into `-Deploy` |
 | **Coded Web App — the process app (block 6)** | **`property-claims-jane`** — lower case; deployed into `ClaimCase-Jane`, the seat folder, beside the Action App |
 | Action task titles | `Eligibility review for Jane` · `Claim review for Jane` |
@@ -88,7 +88,7 @@ Use the token exactly as it appears on your folder — `GPT01` is not `Gpt01`. *
 
 **One solution, `Build/ClaimCase-<seat>/`, holding the case and the seven agents — `uip solution init` before the first project.** A case binds agents by name inside its own solution; never create a second solution for a component. **No app inside it, ever** — not scaffolded, not provisioned (`resources/` carries no `app` entry): an app packed inside deploys as a shell the case cannot raise a task against, and blocks redeploys once the standalone app is upgraded. The Coded Action App and the block-6 process app live beside the solution, each published and deployed by `uip codedapp` into your seat folder — `publish -t Action` for the Action App, then `deploy --folder-key <seat folder key>` — and the case binds the Action App by name with the seat folder as its `folderPath`.
 
-**Redeploy in place — same name, higher version** (`3e-run/cookbook.md`, *Deploying*). A `deploy run` that never installed leaves a record only the Orchestrator Solutions UI deletes; if the name is provably burnt — every verb refused, no non-final job in the folder — deploy once as `ClaimCase-<seat>-v2` and write down why, never a third name. Uninstall is recovery, not the loop: it deletes the solution folder, its key, the case process id and every running instance.
+**Redeploy in place — same name, higher version** (`3e-run/cookbook.md`, *Deploying*). A `deploy run` that never installed leaves a record only the Orchestrator Solutions UI deletes; if the name is provably burnt — every verb refused, no non-final job in the folder — deploy once as `ClaimCase-<seat>-v2` and write down why, never a third name.
 
 **Deploy into your seat folder** — `deploy run --parent-folder-path ClaimCase-<seat>`; without it the folder lands at the tenant root.
 
@@ -139,3 +139,4 @@ The seat VM runs PowerShell, and **JSON on a command line is the largest time si
 | A checker crashes on `UnicodeEncodeError` | The console is cp1252. Run every Python script as `python -X utf8 …` on every call: `$env:PYTHONUTF8 = '1'` holds only in that one shell, and each tool call may be a new one. `python3` is a Store alias; use `python` or `py`. |
 | Calling `uip` from a script fails or loses quotes | Call `node` on the CLI's entry script, one argv item per argument: `["node", "<npm root -g>/@uipath/cli/dist/index.js", *args]` (find the folder with `npm root -g`). `CreateProcess` cannot start `uip.cmd`, and the `uip.ps1` shim strips quotes out of a JSON argv element even when argv is a list. |
 | `npm run dev -- --host` fails with *Unknown cli flags* | In PowerShell `npm` is `npm.ps1`, which drops the `--`. Use `npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort`, or `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5173 --strictPort`. Keep `--strictPort`: without it Vite moves to `5174` and sign-in fails. |
+| A heredoc or `echo >>` from Git Bash drops backslashes or stops early | Write and append files with your file-editing tool, never the shell. A Git Bash path (`/c/Users/…`) handed to `node` or `python` is not found: convert it with `cygpath -m`. |

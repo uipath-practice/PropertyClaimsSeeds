@@ -18,14 +18,6 @@
 
 | Issue | Fix |
 |---|---|
-| Blank page; console says *Invalid SDK instance* | The template builds services at module scope, so the throw comes at import, before any error boundary. Build the session and the services lazily, on first use. |
-| A document the record names is *not found* in its bucket | Blob paths carry a **leading slash** the record's `*PdfName` lacks: ask for `/name`, then `name`. |
 | `uip tasks list` shows every task with `Data: null` | The list never carries payloads; `uip tasks get <id>` does. |
 | The skill interviews you for a new app | Skip its pre-flight: `CONFIG.md`, `contracts/review-task.md`, `layout.md` and `brand.md` answer every question, and the app exists. |
 | `app.config.json` lost `deploymentId` after a republish | `publish` rewrites it without one. Take the action-app id from `uip maestro case registry pull -f`, the version from the deploy's output. |
-
-## What only Action Center shows
-
-| Issue | Fix |
-|---|---|
-| An untouched task shows "this claim has been decided" | An *unassigned* task arrives `isReadOnly: true`. Decided means `status` Completed or `action` set; read-only is a separate state. |

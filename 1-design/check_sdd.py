@@ -50,7 +50,7 @@ PROVIDED = ["Retrieve Property Claim", "Extract Claim Data", "Retrieve Policy Do
             "Retrieve Previous Claims", "Retrieve Inspection Report", "Client Notification"]
 
 # Their argument names, as `uip or packages entry-points` returned them on 2026-08-28 at the
-# versions then deployed (propery-insurance-claims 1.0.39, arguments unchanged through 1.0.41 · Extract.Claim.Data._IXP_ 1.0.2, unchanged in 1.0.3 ·
+# versions then deployed (propery-insurance-claims 1.0.39, arguments unchanged through 1.0.46 · Extract.Claim.Data._IXP_ 1.0.2, unchanged in 1.0.3 ·
 # Retrieve.Policy.Document, Retrieve.Previous.Claims, Retrieve.Inspection.Report 1.0.0 ·
 # Client.Notification 1.1.4) — for ARG-1. The contract says the platform is authoritative:
 # if entry-points disagrees with this list, the platform wins, this list is updated, and the
@@ -70,7 +70,7 @@ PROVIDED_ARGS = {
 # design assumed exists; the expression grammar has none, and the write it feeds yields nothing.
 JS_GLOBALS = {"JSON", "Number", "String", "Boolean", "Math", "Date", "Array", "Object", "parseInt",
               "parseFloat", "isNaN", "isFinite", "RegExp", "Set", "Map", "BigInt", "Symbol", "Error",
-              "encodeURIComponent", "decodeURIComponent", "String.raw", "Intl"}
+              "encodeURIComponent", "decodeURIComponent", "String.raw"}   # no `Intl`: the case runtime lacks it
 
 
 def js_exprs(text):
@@ -419,8 +419,15 @@ def check_platform_fidelity(text, r, tasks):
         expr = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', '""', raw)
         # …and nor is a regex literal: `.replace(/\B(?=(\d{3})+(?!\d))/g, ",")` calls no `B`.
         expr = re.sub(r'(?<=[(,=:\[!&|?{};])\s*/(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\n])+/[gimsuy]*', ' ""', expr)
+        # A helper the expression declares itself (`function p(o, ks)`, `const fmt = …`) is defined.
+        local = set(re.findall(r'\bfunction\s+([A-Za-z_$][\w$]*)', expr)) | \
+                set(re.findall(r'\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=', expr))
+        if re.search(r'(?<![\.\w$])Intl\s*\.', expr):
+            unknown.setdefault("Intl.*", text.count("\n", 0, at) + 1)
         for c in re.finditer(r'(?<![\.\w$])([A-Za-z_$][A-Za-z0-9_$]*)\s*\(', expr):
             name = c.group(1)
+            if name in local:
+                continue
             if name in JS_GLOBALS or name in ("if", "for", "while", "switch", "return", "function", "typeof", "catch", "try", "new", "throw"):
                 continue
             unknown.setdefault(name, text.count("\n", 0, at) + 1)
@@ -465,7 +472,7 @@ def check_platform_fidelity(text, r, tasks):
                                  f"{', '.join(map(str, hits[:6]))}{'…' if len(hits) > 6 else ''} — an unset variable "
                                  "passes such a test. Check the direction of each: opening a human gate on `!== true` "
                                  "is safe (unset → human); skipping one on `!== \"Deny\"` is not (unset → skipped). "
-                                 "3e-run/cookbook.md, *A routing guard sends a claim down the wrong lane*")
+                                 "1-design/cookbook.md, *The planner prescribes runs-sequentially chains*")
     # BUDGET-1 — an agent task that states no input size cannot be checked against the ~8,700 cap.
     for t in tasks:
         if t.get("type") != "agent":

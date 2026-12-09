@@ -47,7 +47,7 @@ Grouped by the moment they are written, because that ordering is the part that m
 | Column | Type | Holds |
 |---|---|---|
 | `claimDataJson` | `MULTILINE_TEXT` 10000 | the extracted claim, structured |
-| `policyDataJson` | `MULTILINE_TEXT` 10000 | the policy, structured |
+| `policyDataJson` | `MULTILINE_TEXT` 10000 | the policy's terms as the screening read them, `{policyType, periodStart, periodEnd, limits: {dwelling, otherStructures, personalProperty, lossOfUse}, sublimits: {<category>: amount}, annualAggregate, deductible, endorsements: []}`, amounts in whole units of the claim's currency; the case writes it, since no provided process returns the policy as data |
 | `eligibilityChecksJson` | `MULTILINE_TEXT` 10000 | all five checks, passes included |
 | `claimFormPdfId` · `policyPdfId` | `STRING` 200 | attachment ids |
 | `claimFormPdfName` · `policyPdfName` | `STRING` 500 | bucket filenames |
@@ -70,6 +70,8 @@ Grouped by the moment they are written, because that ordering is the part that m
 | `assessmentReportValidationJson` | `MULTILINE_TEXT` 10000 | `settlementJson` | `MULTILINE_TEXT` 10000 |
 | `coverageChecksJson` | `MULTILINE_TEXT` 10000 | `assessmentReportPdfId` | `STRING` 200 |
 | `payoutChecksJson` | `MULTILINE_TEXT` 10000 | `assessmentReportPdfName` | `STRING` 500 |
+
+`payoutChecksJson` holds the Payout checks of `PDD.md` §7.4 and BR-41 — the annual aggregate, reasonableness (BR-29), the 20%-of-dwelling test — passes included, in the shape of the other `*ChecksJson` columns.
 
 ### During claim review, and at closure
 

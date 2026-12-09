@@ -22,4 +22,4 @@ Each was met in a real build; the command is wrong, not your solution. These cro
 | A records or correspondence query returns exactly 50 rows | It pages at 50. Read the next page until it comes back short. |
 | A claim faults on an Agent task with `LLM provider returned HTTP 500` or `Serverless.Runtime.JobExecutionTimeout` | Transient, not your build. `uip maestro case instance retry <instance id> --folder-key <-Deploy folder key>` reruns the task and the claim carries on. |
 | A claim ran with the wrong inputs | `jobs list` shows no `InputArguments`; read them back with `jobs get <key>` after starting a claim. |
-| Orchestrator lists case jobs as `Running` for claims that finished | Read `uip maestro case instances list`, not the jobs list, for a case's state. |
+| Orchestrator lists case jobs as `Running` for claims that finished | Read `uip maestro case instances list`, not the jobs list, for a case's state. An uninstall refuses them (`[2824] Jobs are not in final state`): stop them first. A gate task of a cancelled instance stays `Pending`; deciding it moves nothing. |

@@ -18,7 +18,7 @@ That ordering is not a convenience. **Changing this shape after the case is boun
 | **output** | `reviewDecision` | string | What they chose, recorded as data as well as routed on |
 | **output** | `reviewerNotes` | string | Their reason, in their own words. Required at both gateways |
 | **output** | `reviewedAt` | string | ISO timestamp, set on submit |
-| **output** | `settlementJson` | string (JSON text) | **at the second gate**: the settlement as the adjuster confirmed it — the recommendation untouched plus one override per changed line with the original, the new value and the reason (`PDD.md` §7.8). Action Center keeps outputs on completion, so a decided task still shows the amounts |
+| **output** | `settlementJson` | string (JSON text) | **at the second gate**: the settlement as the adjuster confirmed it — the recommendation untouched, plus `overrides: [{line, original, new, reason}]` for each changed line (`PDD.md` §7.8) and `finalNetPayable`, recomputed from the recommendation's section subtotals with the overrides applied (BR-22 to BR-28), never by subtracting the changes from the recommended net. Action Center keeps outputs on completion, so a decided task still shows the amounts |
 | **outcome** | **exactly two per gateway — four declared on the app** | — | What the case branches on. One means carry on, one means stop. One app serves both gateways, so it declares both pairs — *Proceed* · *Refuse* for eligibility review, *Approve* · *Deny* for claim review — and each gate shows and routes on its own two |
 
 **Names match the claim record's columns** — `contracts/claim-entity.md`, *One name, three casings*. The task, the case variable and the column are the same word.
