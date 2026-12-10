@@ -82,7 +82,7 @@ Likewise the claim entity is [yours to build](#the-claim-entity), not a service 
 | Action task titles | `Eligibility review for Jane` · `Claim review for Jane` |
 | Case name | `ClaimCase-Jane` |
 
-Use the token exactly as it appears on your folder — `GPT01` is not `Gpt01`. **Two surfaces re-spell it and fail at create time on a message about the name:** the claim entity takes letters, digits and underscores and must start with a letter; the screen is lower case. Nowhere is it `ClaimCaseJane`. Task titles carry the seat because Action Center is one queue for the whole tenant.
+Use the token exactly as it appears on your folder — `GPT01` is not `Gpt01`. **Two surfaces re-spell it and fail at create time on a message about the name:** the claim entity takes letters and digits only and must start with a letter; the screen is lower case. Task titles carry the seat because Action Center is one queue for the whole tenant.
 
 ## Deploying
 

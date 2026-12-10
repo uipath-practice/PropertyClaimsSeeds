@@ -185,7 +185,7 @@ def _planner_file(*names):
 
 AUDIT = ("audit_sdd.py",)                       # lines up to 1.203
 SHAPE_SCRIPT = ("case-sdd-check.mjs",)          # lines 1.207+: the planner's mechanical shape check
-CHECKLIST = ("case-review-and-conformance-guide.md", "case-sdd-conformance-checklist.md")
+CHECKLIST = ("case-sdd-conformance-guide.md", "case-review-and-conformance-guide.md", "case-sdd-conformance-checklist.md")
 
 
 def _run_planner_check(sdd_path):
@@ -394,10 +394,9 @@ def _outputs_section(body):
 
 
 def check_platform_fidelity(text, r, tasks):
-    """What the two gates could not see on 2026-08-28: an SDD that passed both and was not
-    buildable — arguments bound to names the automations do not have, `=js:` helpers that do
-    not exist, gateways that never read the platform's `Action` output. Added after the
-    Terra01 / Opus03 comparison (lab findings 223)."""
+    """An SDD can pass the structural gates and still not be buildable: arguments bound to names
+    the automations do not have, `=js:` helpers that do not exist, gateways that never read the
+    platform's `Action` output."""
     # ARG-1 — every in_/out_ name in an `rpa` task block is one the six automations have.
     for t in tasks:
         if t.get("type") != "rpa":
@@ -536,9 +535,9 @@ def check_size(text, r, tasks):
 
 
 def check_design_safety(text, r, tasks):
-    """Terra01 run 3 (2026-08-28) met every rule above with real work and was still not buildable:
-    eleven `x = =js:true` outputs to undeclared variables, gateways whose entry and skip conditions
-    were both equality tests, no §7.9 in any agent block, no slice guard anywhere (lab findings 232)."""
+    """Designs that meet every rule above can still not be buildable: `x = =js:true` outputs to
+    undeclared variables, gateways whose entry and skip conditions are both equality tests, no §7.9
+    in an agent block, no slice guard."""
     declared = _declared_vars(text)
     # BIND-7 — an `=` output row assigns a variable that Case Variables never declares.
     seen = set()

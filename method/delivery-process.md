@@ -113,7 +113,7 @@ A separate, cheap, regenerable stage most people collapse into implementation an
 
 **Routing, not redescription.** The plan says which skill and in what order, and is forbidden from describing specialist-internal flow, because that drifts. **Regenerate with preservation**: when the SDD changes, re-derive and match by identity, carrying completed work forward.
 
-Quality rules: `Validate:` on every generation task · a testing task per generation skill before its deploy — a static gate where the artefact cannot run undeployed (a Maestro case, a Coded Action App) · leaves before consumers · routing, not redescription. The full schema is the planner's `references/plan-and-tasks-format.md`.
+Quality rules: `Validate:` on every generation task · a testing task per generation skill before its deploy — a static gate where the artefact cannot run undeployed (a Maestro case, a Coded Action App) · leaves before consumers · routing, not redescription. The full schema is the planner's task-format guide.
 
 ## Stage 4 — implement
 
