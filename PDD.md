@@ -38,6 +38,7 @@
 | 1.2 | 2026-09-21 | Business Analyst, Claims Transformation | BR-40: *without justification* defined — a reason recorded on the claim, not a reviewer's decision to proceed (7.6). No other rule changed. Re-signed |
 | 1.3 | 2026-09-25 | Business Analyst, Claims Transformation | Meanings the builds had to discover, now given: dates are day first (§12); BR-15's conflict defined against §6.3's perils (Storm/Hailstorm and Wind read as one peril); BR-30's test and its two reads, levels Low or High; BR-31 always low; BR-33's thresholds; BR-08's contradiction; a settlement that does not add up is unreadable (BR-28); a failing peril classification is coverage disputed (BR-41); a proceeded late filing is a granted exception (§5.7); the aggregate caps before the deductible (BR-24); the letter's sign-off and no appeal (BR-52); the vacancy base (BR-13); the fire form value is *Fire Damage*; §13.2 hard cases. Re-signed |
 | 1.4 | 2026-10-30 | Business Analyst, Claims Transformation | An item under two sublimits takes the lower (BR-23); an override goes down to zero, never below (BR-61); the letter quotes the decision and works nothing out (BR-53). Re-signed |
+| 1.6 | 2026-12-11 | Business Analyst, Claims Transformation | The policy's country comes from its address (§12 V1); how the views count straight-through, ages, *closed today* and stopped claims (§11). Re-signed |
 | 1.5 | 2026-12-08 | Business Analyst, Claims Transformation | The letter names what the decision turned on, and a refusal its reason, whoever decided (BR-54); gradual damage is excluded, stated as its own rule (BR-17); the settlement order around vacancy, the aggregate's scope, unavailable history and the Escalate label for unreadable inputs stated (BR-24, BR-41). Re-signed |
 
 ## Sign-off
@@ -915,6 +916,8 @@ What the business wants to happen, not retry counts.
 
 **In-flight visibility needed:** a work queue, an SLA and ageing view, and a per-claim drill-down.
 
+**How the views count:** a claim is *straight through* when no human decision point (H1, H2) opened on it. Every age and deadline counts from the claim form's submission date, which is the date the claim is received. *Closed today* is the viewer's calendar day. A review task whose claim has been stopped shows as stale, not as waiting.
+
 **This replaces the shared spreadsheet ([PP5](#44-pain-points-and-manual-workarounds)) and it is a requirement, not a nicety.** It is the only way the claims team lead can do the job §3 gives them, and today no system provides it.
 
 ---
@@ -923,7 +926,7 @@ What the business wants to happen, not retry counts.
 
 | # | Variant-defining question | Possible answers | What differs |
 |---|---|---|---|
-| V1 | Which country was the policy issued in? | Singapore · Germany · Romania · Hong Kong · Australia · India | The currency, the address format, the identity reference label and the date format. **Nothing about the decision rules differs** |
+| V1 | Which country was the policy issued in? | Singapore · Germany · Romania · Hong Kong · Australia · India | The currency, the address format, the identity reference label and the date format. **Nothing about the decision rules differs**. The country is read from the policy's address, never inferred from the currency; the currency is always that country's |
 | V2 | Is a replacement-cost endorsement on the policy? | Yes · No | BR-27 — the settlement basis |
 | V3 | Does the policy carry a vacancy condition? | Yes · No | BR-13 — additional exclusions and a 15% reduction |
 
@@ -1063,6 +1066,7 @@ At most one screening-level and one review-level problem is present in any claim
 | 4 | 2026-09-25 | Rule meanings stated with examples (see 1.3) | 5.7, 6.2, 6.3, 7.1–7.7, 12, 13.2 | Three builds each spent verify cycles discovering them | Claims department manager | clarification — re-baselined as 1.3 |
 | 5 | 2026-10-30 | Three meanings stated: two sublimits, the override floor, figures in letters | 7.4, 7.7, 7.8 | Builds asked for the first two and computed figures in letters | Claims department manager | clarification — re-baselined as 1.4 |
 | 6 | 2026-12-08 | The letter names the concerns the decision turned on, and a refusal its reason; gradual damage excluded as its own rule (BR-17); settlement order, aggregate scope, unavailable history, Escalate for unreadable inputs (BR-24, BR-41) | 7.3, 7.4, 7.6, 7.7, 13.2 | Approval letters omitted an accepted late-filing reason and the concern the adjuster ruled on; refusal letters after a human denial had no reason | Claims department manager | clarification — re-baselined as 1.5 |
+| 7 | 2026-12-11 | The policy's country from its address; how the views count | 11, 12 | A build inferred the country from the currency and had to define the dashboard's measures itself | Claims department manager | clarification — re-baselined as 1.6 |
 
 **Known and deliberately deferred:** the *Missing details* stage ([8.1](#stage-8--missing-details)) is defined and unwired. The business wants the claimant asked for a missing document and the claim to wait, but the request channel is not agreed. The stage exists in the lifecycle so the later change is an addition rather than a restructure. **Do not remove it, and do not build it.**
 
