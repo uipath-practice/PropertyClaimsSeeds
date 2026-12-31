@@ -2,9 +2,10 @@
 
 ## How it is built here
 
+- **`3e-run/claims.py`** runs a batch: `start`, `watch`, `decide`, `score`, `pair`. `score` proves the gates, the outcome, the incidents and the letter's amounts; whether the owner names the problem and the letter says what the key asks is yours to read, in the file it writes per claim.
 - **The answer key** is the file in the `Claims` bucket that `contracts/provided-processes.md` names. Its `Gateways` names the gates the planted problem opens **before any human answers**; a failed policy, identity, address or coverage check the eligibility reviewer proceeds past also opens claim review (`PDD.md` BR-40), while a late filing they proceed is a granted exception (§5.7).
-- **The letter** is the claim's row in the tenant-level `ClaimCorrespondence` entity, not the job log. Read the paid figure from `decisionJson.outcome` against `status`, never from `settlementJson`. Score each letter against the key's `LetterMustMention`; where the key asks for more than `PDD.md` §5.7 and BR-54, the PDD wins.
-- **Same claimant, same cent**: the case mints its claim reference per instance, so reproducibility is two clean runs of one `profileId` (`claims-profile-01` … `12`) with one `seed`. Compare every figure, not the prose; a figure that differs is the Agent's.
+- **The letter** is the claim's row in the tenant-level `ClaimCorrespondence` entity, not the job log. Read the paid figure from `decisionJson.outcome` against `status`, never from `settlementJson`. Score each letter against the key's `LetterMustMention`.
+- **Same claimant, same cent**: the case mints its claim reference per instance, so reproducibility is two clean runs of one `profileId` (`claims-profile-01` … `12`) with one `seed`. `claims.py pair` compares every figure; one that differs is the Agent's.
 - **A cycle** is one whole batch, every fix it shows, one redeploy. A case plan change reaches only instances started after the redeploy; never deploy into a running batch.
 - **After the third redeploy**, run the batch you score and stop fixing, whatever it shows: `5-ship` reports what is still open.
 - **A failure no injector plants is a false positive**: it costs a human review on every clean claim.
@@ -13,7 +14,7 @@
 
 | Issue | Fix |
 |---|---|
-| Your scorer says ok on a wrong claim | Break one figure on purpose and see it fail. Compare a letter's amounts with the record **without** its copy of the letter, and recompute the net after an override (BR-22 to BR-28). |
+| A check of your own says ok on a wrong claim | Break one figure on purpose and see it fail. After an override, work the net out again (BR-22 to BR-28): no script does. |
 | A claim faulted on an Agent task during a batch | Transient (`known-issues/cli-commands.md`, *Instances and jobs that stop moving*): retry the instance and score it, unless it repeats on the same task. |
 | You need the injector ids | One `Retrieve Property Claim` job with `in_Discrepancy` = `LIST_ME` faults in seconds and lists them, without a case instance. |
 | An aimed run's answer key says nothing was planted | `auto-settle` silently drops a problem id. Pair `ELIG_*` with `eligibility-fail`, `REVIEW_*` with `review-fail`, and read the key's `AppliedDiscrepancies` before counting the run. |

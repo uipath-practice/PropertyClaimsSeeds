@@ -18,7 +18,7 @@
 | Two conditions share a display name — *Stage started* on six tasks | Condition names are one pool across the case (stage entry and exit, task entry, case exit); the planner does not check it and `uip maestro case validate` refuses it at `3d`. Name each for what it tests. |
 | `validate --strict --sdd` rejects a task-output row at `3d` | Write each output row as a bare `Field -> outX`, nothing after it, and list the variable in the Case Variables table (`BIND-7`). |
 | A stage that waits for the assessor's report by entering itself again leaves an open incident (450007) on a claim that looks finished | Loop inside the stage: the check runs again when the pause ends and the report is not ready. |
-| Every rule number is covered and one of its conditions is not | Read each condition inside a rule against the design. BR-41's *coverage is ambiguous* was missed this way, and no planted problem shows it. |
+| Every rule number is covered and one of its conditions is not | Read each condition inside a rule against the design. BR-41's *coverage is ambiguous* (BR-18) was missed this way, and the claim was paid. |
 | The planner prescribes `runs-sequentially` chains and gates that read the producer's output | Both fail on this tenant: order tasks with `selected-tasks-completed`, read a variable an earlier task wrote, and test for the outcome you want (`'' !== 'Deny'` is true, so an unset decision takes the approved path). |
 
 ## Reading the checker

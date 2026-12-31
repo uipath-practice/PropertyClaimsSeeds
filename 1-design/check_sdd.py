@@ -526,6 +526,33 @@ def check_size(text, r, tasks):
                                 "or a later task reads — or say in the design why it needs more")
 
 
+def check_js_syntax(text, r):
+    """JS-3 — every `=js:` expression and every ```js script block has to parse. One bracket too many
+    in a binding faults the first claim that reaches it, and nothing before the run says so."""
+    import json, shutil, subprocess
+    items = [(text.count("\n", 0, at) + 1, "expression", e.replace("\\|", "|")) for at, e, _b in js_exprs(text) if e.strip()]
+    items += [(text.count("\n", 0, m.start()) + 1, "script", m.group(1)) for m in re.finditer(r"```(?:js|javascript)\n(.*?)```", text, re.S)]
+    if not items:
+        return
+    # The case's script engine already holds these names: declaring one faults with 300501.
+    for line, kind, code in items:
+        taken = re.search(r"\b(?:const|let|var|function)\s+(aggregate)\b", code) if kind == "script" else None
+        if taken:
+            r.add("FAIL", "JS-4", f"the script at line {line} declares `{taken.group(1)}`, a name the case's script engine already holds — rename it")
+    node = shutil.which("node")
+    if not node:
+        r.add("NOTE", "JS-3", f"`node` is not installed, so {len(items)} expression(s) and script(s) were not parsed")
+        return
+    code = ("const out=[];for(const [l,k,c] of JSON.parse(require('fs').readFileSync(0,'utf8')))"
+            "{try{new Function(k==='script'?c:'return ('+c+'\\n)')}catch(e){out.push([l,k,e.message])}}console.log(JSON.stringify(out))")
+    res = subprocess.run([node, "-e", code], input=json.dumps(items), capture_output=True, text=True, encoding="utf-8")
+    if res.returncode:
+        r.add("NOTE", "JS-3", f"the syntax check did not run: {res.stderr.strip()[:160]}")
+        return
+    for line, kind, message in json.loads(res.stdout):
+        r.add("FAIL", "JS-3", f"the {kind} at line {line} is not JavaScript: {message}")
+
+
 def check_design_safety(text, r, tasks):
     """Designs that meet every rule above can still not be buildable: `x = =js:true` outputs to
     undeclared variables, gateways whose entry and skip conditions are both equality tests, no §7.9
@@ -954,6 +981,7 @@ def main():
     check_task_names(text, tasks, r)
     check_bindings(text, r, tasks)
     check_platform_fidelity(text, r, tasks)
+    check_js_syntax(text, r)
     check_design_safety(text, r, tasks)
     check_size(text, r, tasks)
     check_reachability(text, r)
