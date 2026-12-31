@@ -530,7 +530,10 @@ def check_js_syntax(text, r):
     """JS-3 — every `=js:` expression and every ```js script block has to parse. One bracket too many
     in a binding faults the first claim that reaches it, and nothing before the run says so."""
     import json, shutil, subprocess
-    items = [(text.count("\n", 0, at) + 1, "expression", e.replace("\\|", "|")) for at, e, _b in js_exprs(text) if e.strip()]
+    lines = text.split("\n")
+    # `=js:…` and `=js:<expression>` in a sentence name the syntax; they are not a binding.
+    items = [(text.count("\n", 0, at) + 1, "expression", e.replace("\\|", "|")) for at, e, _b in js_exprs(text)
+             if e.strip() and "…" not in e and not re.fullmatch(r"\s*<[^<>]+>\s*", e)]
     items += [(text.count("\n", 0, m.start()) + 1, "script", m.group(1)) for m in re.finditer(r"```(?:js|javascript)\n(.*?)```", text, re.S)]
     if not items:
         return
@@ -550,7 +553,8 @@ def check_js_syntax(text, r):
         r.add("NOTE", "JS-3", f"the syntax check did not run: {res.stderr.strip()[:160]}")
         return
     for line, kind, message in json.loads(res.stdout):
-        r.add("FAIL", "JS-3", f"the {kind} at line {line} is not JavaScript: {message}")
+        bound = kind == "script" or lines[line - 1].lstrip().startswith("|")
+        r.add("FAIL" if bound else "WARN", "JS-3", f"the {kind} at line {line} is not JavaScript: {message}")
 
 
 def check_design_safety(text, r, tasks):

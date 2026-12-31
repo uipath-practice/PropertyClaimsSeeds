@@ -6,9 +6,11 @@ their names (CONFIG.md) and reads only what the contracts fix, so it works on an
 
   python3 3e-run/claims.py start  <batch> <label>,<scenario>[,<discrepancy>[,<profile>[,<seed>]]] ...
   python3 3e-run/claims.py start  <batch> --file batch.json       {"label": ["scenario", "discrepancy", "profile", seed]}
+                                                                  a fixed build is a new batch: give it a new name
   python3 3e-run/claims.py watch  <batch> [seconds]               until all are finished or at a gate; at most 600 s
   python3 3e-run/claims.py gate   <claim>                         what the reviewer has while the task is open
   python3 3e-run/claims.py decide <claim> <Proceed|Refuse|Approve|Deny> "<reason>" [--settlement confirmed.json]
+                                                                  the file holds overrides[] and finalNetPayable
   python3 3e-run/claims.py score  <batch>                         only after the batch: it reads the answer key
   python3 3e-run/claims.py pair   <claim> <claim>                 two claims of one profile and seed, every figure
 
@@ -16,29 +18,51 @@ their names (CONFIG.md) and reads only what the contracts fix, so it works on an
 `score` marks what it can prove. LOOK means a check failed; READ is yours: does the owner's text name the planted
 problem, and does the letter say what the key asks? Break a claim's record on purpose once and see `score` fail.
 """
-import argparse, json, pathlib, re, shutil, subprocess, sys, time
+import argparse, json, os, pathlib, re, shutil, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
-UIP = shutil.which("uip") or "uip"
+try:
+    sys.stdout.reconfigure(errors="replace")   # a cp1252 console must not crash on a name
+except AttributeError:
+    pass
+
+
+def command():
+    """How to call uip. On Windows its shim is a .cmd file, which re-reads & and | inside a JSON argument,
+    so node runs the CLI's own entry script there (CONFIG.md, *Windows*)."""
+    if os.name != "nt":
+        return [shutil.which("uip") or "uip"]
+    root = subprocess.run([shutil.which("npm.cmd") or "npm.cmd", "root", "-g"], capture_output=True, text=True).stdout.strip()
+    return [shutil.which("node") or "node", str(pathlib.Path(root) / "@uipath" / "cli" / "dist" / "index.js")]
+
+
+UIP = []
 HOME = pathlib.Path("3e-run/claims")
 OWNER_COLUMN = {"Eligibility": "eligibilityChecksJson", "Coverage": "coverageChecksJson",
                 "Credibility": "credibilityChecksJson", "Payout": "payoutChecksJson"}
 POLICY_CHECKS = {"policy_status", "identity_match", "address_match", "coverage_period"}   # BR-40
+CURRENCIES = "SGD|EUR|RON|HKD|AUD|INR"                                                    # PDD section 12
 OUTCOMES = {"Eligibility review": ("Proceed", "Refuse"), "Claim review": ("Approve", "Deny")}
 
 
+class NoAnswer(RuntimeError):
+    """The command may or may not have done its work."""
+
+
 def uip(*args, tries=2, timeout=90):
-    error = ""
+    if not UIP:
+        UIP.extend(command())
+    error, silent = "", False
     for _ in range(tries):
         try:
-            out = subprocess.run([UIP, *args, "--output", "json"], capture_output=True, text=True, encoding="utf-8", timeout=timeout).stdout
+            out = subprocess.run([*UIP, *args, "--output", "json"], capture_output=True, text=True, encoding="utf-8", timeout=timeout).stdout
             answer = json.loads(out[out.index("{"):])
             if answer.get("Result") == "Success":
                 return answer.get("Data")
-            error = f"{answer.get('Message', '')} {answer.get('Instructions', '')}".strip()
+            error, silent = f"{answer.get('Message', '')} {answer.get('Instructions', '')}".strip(), False
         except (subprocess.TimeoutExpired, ValueError) as e:
-            error = str(e)
-    raise RuntimeError(f"uip {' '.join(args[:4])}: {error[:400]}")
+            error, silent = str(e), True
+    raise (NoAnswer if silent else RuntimeError)(f"uip {' '.join(args[:4])}: {error[:400]}")
 
 
 def rows(data):
@@ -123,6 +147,25 @@ def load(batch):
     return json.loads(batch_file(batch).read_text(encoding="utf-8"))
 
 
+def save(batch, claims):
+    HOME.mkdir(parents=True, exist_ok=True)
+    batch_file(batch).write_text(json.dumps(claims, indent=1), encoding="utf-8")
+
+
+def settle_names(batch, claims, instances):
+    """A claim shows its number late: fill in the ones `start` could not read yet."""
+    by_instance = {x["InstanceId"].lower(): ref for ref, x in instances.items()}
+    late = [c for c in claims.values() if c["claim"] in ("?", "PCL-") and by_instance.get(c["instance"].lower(), "PCL-") != "PCL-"]
+    for c in late:
+        c["claim"] = by_instance[c["instance"].lower()]
+    if late:
+        save(batch, claims)
+
+
+def read_json(path):
+    return json.loads(pathlib.Path(path).read_text(encoding="utf-8-sig"))      # PowerShell writes a byte order mark
+
+
 def mine(tasks, instance):
     """A task names no claim: its CreatorJobKey is the case instance."""
     return [t for t in tasks if (t.get("CreatorJobKey") or "").lower() == instance.lower()]
@@ -133,40 +176,56 @@ def gate_of(task):
 
 
 def start(seat, batch, specs):
-    HOME.mkdir(parents=True, exist_ok=True)
-    done = load(batch) if batch_file(batch).exists() else {}
     names = ("scenario", "discrepancy", "profileId", "seed")
+    done = load(batch) if batch_file(batch).exists() else {}
+    wanted = {label: dict(zip(names, [str(v) for v in values] + [""] * 4)) for label, values in specs.items()}
+    other = [l for l in wanted if l in done and (done[l].get("version") != seat.version or any(done[l].get(k, "") != wanted[l][k] for k in names))]
+    if other:
+        sys.exit(f"batch {batch} already holds {', '.join(other)} with another case version or other inputs (the case is now {seat.version}). Nothing was started: use a new batch name")
+    for label in wanted:
+        if label in done:
+            print(f"{label:16} {done[label]['claim']} already in this batch, not started again")
+    lock = threading.Lock()
 
-    def one(item):
-        label, values = item
-        wanted = dict(zip(names, [str(v) for v in values] + [""] * 4))
+    def one(label):
+        entry, problem = {"claim": "?", "instance": "", "version": seat.version, **wanted[label]}, None
         try:
-            job = uip("maestro", "case", "process", "run", f"{seat.package}:{seat.version}", seat.deploy, "--release-key", seat.release,
-                      "--inputs", json.dumps(wanted), tries=1)["JobKey"]       # never retried: a retry could start the claim twice
+            entry["instance"] = uip("maestro", "case", "process", "run", f"{seat.package}:{seat.version}", seat.deploy, "--release-key", seat.release,
+                                    "--inputs", json.dumps(wanted[label]), tries=1)["JobKey"]       # never retried: a retry could start the claim twice
+        except NoAnswer as e:
+            problem = f"NO ANSWER, it may have started: look at the case's newest instances, then remove {label} from {batch_file(batch)} if it did not. {e}"
         except RuntimeError as e:
-            print(f"{label}: NOT STARTED, {e}")
+            print(f"{label:16} NOT STARTED, {e}")
             return None
-        return label, wanted, job
+        with lock:                       # written at once: whatever fails next, a second start must know this claim exists
+            done[label] = entry
+            save(batch, done)
+        if problem:
+            print(f"{label:16} {problem}")
+            return None
+        return label
+    todo = [l for l in wanted if l not in done]
     with ThreadPoolExecutor(6) as pool:
-        started = [x for x in pool.map(one, [(l, v) for l, v in specs.items() if l not in done]) if x]
+        started = [x for x in pool.map(one, todo) if x]
     for _ in range(12):
-        by_instance = {x["InstanceId"].lower(): ref for ref, x in seat.instances().items()}
-        if all(job.lower() in by_instance and by_instance[job.lower()] != "PCL-" for _, _, job in started):
+        settle_names(batch, done, seat.instances())
+        if all(done[l]["claim"] != "?" for l in started):
             break
         time.sleep(3)
-    for label, wanted, job in started:
-        got = parsed((uip("or", "jobs", "get", job) or {}).get("InputArguments")) or {}
-        wrong = {k: got.get(k) for k in names if str(got.get(k) or "") != wanted[k]}
-        claim = by_instance.get(job.lower(), "?")
-        done[label] = {"claim": claim, "instance": job, "version": seat.version, **wanted}
-        print(f"{label:16} {claim} v{seat.version} " + (f"INPUTS WRONG {wrong}" if wrong else "inputs ok"))
-    batch_file(batch).write_text(json.dumps(done, indent=1), encoding="utf-8")
+    wrong = False
+    for label in started:
+        got = parsed((uip("or", "jobs", "get", done[label]["instance"]) or {}).get("InputArguments")) or {}
+        bad = {k: got.get(k) for k in names if str(got.get(k) or "") != wanted[label][k]}
+        wrong = wrong or bool(bad)
+        print(f"{label:16} {done[label]['claim']} v{seat.version} " + (f"INPUTS WRONG {bad}" if bad else "inputs ok"))
+    return wrong or len(started) < len(todo)
 
 
 def watch(seat, batch, seconds):
     claims, end = load(batch), time.time() + seconds
     while True:
         instances, tasks = seat.instances(), seat.tasks()
+        settle_names(batch, claims, instances)
         state = {}
         for label, c in claims.items():
             i = next((x for x in instances.values() if x["InstanceId"].lower() == c["instance"].lower()), {})
@@ -214,13 +273,18 @@ def decide(seat, claim, outcome, reason, settlement):
     data["triggerStage"] = current.get("triggerstage") or stage
     if outcome == "Approve":
         if settlement:
-            confirmed = json.loads(pathlib.Path(settlement).read_text(encoding="utf-8"))
-            if not confirmed.get("overrides") or "finalNetPayable" not in confirmed or not all(str(o.get("reason") or "").strip() for o in confirmed["overrides"]):
-                sys.exit("the confirmed settlement needs overrides[], each with a reason, and finalNetPayable (contracts/review-task.md)")
+            given = read_json(settlement)
+            overrides, net = given.get("overrides") or [], given.get("finalNetPayable")
+            if not overrides or not payable(net) or not all(payable(o.get("new")) and str(o.get("reason") or "").strip() for o in overrides):
+                sys.exit("the confirmed settlement needs overrides[], each with a reason and a new amount, and finalNetPayable; amounts are numbers, zero or more (contracts/review-task.md, PDD BR-61)")
+            confirmed = parsed(record.get("settlementjson"))
+            if not isinstance(confirmed, dict):
+                sys.exit("the recommended settlement on the record cannot be read, and the confirmed one has to carry it")
+            confirmed = dict(confirmed, overrides=overrides, finalNetPayable=net)
         else:
             confirmed = parsed(record.get("settlementjson")) or {}
             net = confirmed.get("netPayable")
-            if not isinstance(net, (int, float)) or net < 0:
+            if not payable(net):
                 sys.exit("the recommended net cannot be read from settlementJson.netPayable: pass --settlement with the confirmed figures")
             confirmed = dict(confirmed, overrides=[], finalNetPayable=net)
         data["settlementJson"] = json.dumps(confirmed, ensure_ascii=False)
@@ -228,8 +292,16 @@ def decide(seat, claim, outcome, reason, settlement):
     print(f"{claim}: {outcome} sent" + (f", {confirmed['finalNetPayable']} approved" if outcome == "Approve" else ""))
 
 
+def payable(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0
+
+
 def money(text):
-    return {float(n.replace(",", "")) for n in re.findall(r"\d[\d,]*\.\d\d(?!\d)", text)}
+    """Every amount: with two decimals anywhere, or whole beside a currency code. Dates are not amounts."""
+    text = re.sub(r"\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b", " ", text)
+    found = re.findall(r"\d[\d,]*\.\d\d(?![\d.]\d)", text)
+    found += re.findall(rf"(\d[\d,]*(?:\.\d+)?)\s*(?:{CURRENCIES})\b", text) + re.findall(rf"\b(?:{CURRENCIES})\s*(\d[\d,]*(?:\.\d+)?)", text)
+    return {round(float(n.replace(",", "")), 2) for n in found}
 
 
 def numbers(value, at=""):
@@ -270,8 +342,8 @@ def judge(claim, planted, instance, incidents, tasks, record, letters):
             wrong.append(f"approved {net} without an override, recommended {recommended}")
         elif (approved or {}).get("overrides"):
             read.append(f"an override was applied: work out {net} again by hand (BR-22 to BR-28)")
-    final = [x for x in letters if "received" not in (x.get("subject") or "").lower()]
-    if len(letters) != 2 or len(final) != 1:
+    final = sorted(letters, key=lambda x: x.get("sentat") or "")[1:][-1:]       # the receipt goes first, the outcome last
+    if len(letters) != 2:
         wrong.append(f"{len(letters)} letter(s), expected the receipt and one outcome")
     if final:
         body = final[0].get("body") or ""
@@ -296,6 +368,7 @@ def judge(claim, planted, instance, incidents, tasks, record, letters):
 
 def score(seat, batch):
     claims, instances, tasks = load(batch), seat.instances(), seat.tasks()
+    settle_names(batch, claims, instances)
     out = HOME / batch
     out.mkdir(exist_ok=True)
 
@@ -309,12 +382,18 @@ def score(seat, batch):
                          + ["", *(f"{x.get('subject')}\n\n{x.get('body')}" for x in final)])
         (out / f"{label}.md").write_text(text, encoding="utf-8")
         return label, c["claim"], planted, own, record, wrong
+
+    def safe(item):                      # one unreadable claim must not hide the others
+        try:
+            return one(item)
+        except (RuntimeError, KeyError, ValueError, StopIteration) as e:
+            return item[0], item[1]["claim"], None, [], {}, [f"could not be read: {type(e).__name__} {e}"[:300]]
     with ThreadPoolExecutor(6) as pool:
-        results = list(pool.map(one, claims.items()))
+        results = list(pool.map(safe, claims.items()))
     for label, claim, planted, own, record, wrong in results:
-        print(f"{'LOOK' if wrong else 'ok  '} {label:16} {claim} {', '.join(planted['AppliedDiscrepancies']) or 'nothing planted':34} "
+        print(f"{'LOOK' if wrong else 'ok  '} {label:16} {claim} {(', '.join(planted['AppliedDiscrepancies']) or 'nothing planted') if planted else 'key not read':34} "
               f"tasks {[t.get('Action') or 'open' for t in own]} {record.get('status')} {'; '.join(wrong)}")
-    clean = [r for r in results if not r[2]["AppliedDiscrepancies"]]
+    clean = [r for r in results if r[2] and not r[2]["AppliedDiscrepancies"]]
     print(f"\nclean claims: {len(clean)}, sent to a person: {sum(bool(r[3]) for r in clean)} (PDD SC5: at most one in ten)")
     print(f"now read {out}/<label>.md: whether the owner names the problem, and the letters, are not scored here")
     return any(r[5] for r in results)
@@ -345,7 +424,7 @@ def main():
     a = ap.parse_args()
     seat = Seat()
     if a.command == "start":
-        specs = json.loads(pathlib.Path(a.file).read_text(encoding="utf-8")) if a.file else {}
+        specs = read_json(a.file) if a.file else {}
         specs.update({c.split(",")[0]: c.split(",")[1:] for c in a.claims})
         return start(seat, a.batch, specs)
     if a.command == "watch":

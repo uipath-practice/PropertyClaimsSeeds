@@ -125,7 +125,7 @@ Schema: [`contracts/claim-entity.md`](contracts/claim-entity.md).
 
 | | |
 |---|---|
-| A coding agent that sandboxes its shell | Exclude `uip` from the sandbox and call `uip` directly, never through a script that spawns it (a child process stays sandboxed). Claude Code: `"sandbox": {"excludedCommands": ["uip"]}` in `.claude/settings.local.json`. Inside a sandbox the CLI cannot write its token refresh and reports *refresh token invalid*: the login is fine, the sandbox blocked the write |
+| A coding agent that sandboxes its shell | Exclude `uip` from the sandbox and call `uip` directly, never through a script of your own that spawns it (a child process stays sandboxed). The seed's scripts that call it (`3e-run/claims.py`, `4-verify/agent_inputs.py`, `log-finding.py`) have to run outside the sandbox too. Claude Code: `"sandbox": {"excludedCommands": ["uip"]}` in `.claude/settings.local.json`. Inside a sandbox the CLI cannot write its token refresh and reports *refresh token invalid*: the login is fine, the sandbox blocked the write |
 | Port `5173` | The only local sign-in redirect the shared registration knows (`6-process-app`). Keep it free: stop a dev server you started in `3f` before block 6 |
 
 ## Windows
