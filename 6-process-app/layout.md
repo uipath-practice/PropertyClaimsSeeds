@@ -29,10 +29,10 @@ The dashboard and the claims list are the minimum. The claim screen reuses what 
 | `incidentType` | string | the claim-type distribution (six perils in the generator) |
 | `propertyCountry` · `currency` | string | the geographic distribution (six countries); **amounts are never converted — sum per currency or not at all** (`PDD.md` A2) |
 | `totalClaimAmount` | decimal | the claim amount, in its currency |
-| `incidentDate` · `dateOfSubmission` | date | ageing from submission; the whole-claim SLA is counted from submission (`PDD.md` §5.5) |
-| `reviewRequired` · `eligibilityDecision` · `reviewDecision` · `decisionReason` | boolean · strings | what was decided. **Who decided comes from the gate conditions, not the decision words**: the case's convergence write fills the decision columns on every claim, so read whether the screening checks all passed and whether `reviewRequired` was set — the gates opened must equal the tasks ever raised |
+| `incidentDate` · `dateOfSubmission` | date | shown on the claim; no age or deadline counts from them |
+| `reviewRequired` · `eligibilityDecision` · `reviewDecision` · `decisionReason` | boolean · strings | what was decided. **Who decided comes from the gate conditions, not the decision words**: the case's convergence write fills the decision columns on every claim, so read whether a screening check came out other than *Pass* or *Late with justification*, and whether `reviewRequired` was set — the gates opened must equal the tasks ever raised |
 | `eligibilityReviewedAt` · `reviewedAt` | datetime | how long a gate waited; closed today |
-| `CreateTime` · `UpdateTime` | system | *last updated*; time from open to close on a closed claim |
+| `CreateTime` · `UpdateTime` | system | registration: the claim's age and the whole-claim SLA count from `CreateTime` (`PDD.md` §11); *last updated*; time from open to close on a closed claim |
 | `caseInstanceId` | string | the key into the case API |
 | `eligibilityChecksJson` · `coverageChecksJson` · `assessmentReportValidationJson` · `settlementJson` · `payoutChecksJson` · `credibilityChecksJson` · `decisionJson` · `claimResponseJson` | JSON text | the claim screen — checks, settlement, recommendation, decision, the letter |
 | `claimFormPdfName` · `policyPdfName` · `assessmentReportPdfName` | string | the three documents, read from their buckets |
@@ -56,7 +56,7 @@ Everything the mocks show can be computed from the record alone; the case adds e
 | RP1 claims in flight | Claims list, filtered to open; ageing column | record; stages from the case where granted |
 | RP2 awaiting a human | Dashboard card and list: open gate tasks with their age | pending tasks, hydrated |
 | RP3 closed today | Dashboard card | `status` and `reviewedAt` / `UpdateTime` |
-| RP4 SLA at risk | Dashboard: claims past a threshold of the whole-claim SLA; stage SLA where the case grants it | `dateOfSubmission` + `sdd.md`'s SLA; `getStages` |
+| RP4 SLA at risk | Dashboard: claims past a threshold of the whole-claim SLA; stage SLA where the case grants it | `CreateTime` + `sdd.md`'s SLA; `getStages` |
 | RP5 straight-through rate | Dashboard: closed claims where no gate opened, against the settled total | `reviewRequired`, `status` |
 
 ## The decision inside the app

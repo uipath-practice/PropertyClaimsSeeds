@@ -2,9 +2,8 @@
 """Structural gate for a Case Management SDD, in about a second and without a tenant.
 
 **Why this exists.** `uipath-maestro-case` will not check your design — it trusts
-`sdd.md` as written, greps for the four headings and one task block, and never
-compares it with the process. The planner's `audit_sdd.py` checks the shape; nothing
-checks the design. What that cost when it was measured is in `method/sdd-guide.md`.
+`sdd.md` as written and never compares it with the process. The planner's own script
+checks the shape and the headings (run from here, `SHAPE-5`); nothing checks the design. What that cost when it was measured is in `method/sdd-guide.md`.
 
 Nothing downstream reports any of it, because nothing downstream looks. This
 script is the only thing between a plausible-looking design and that outcome, so
@@ -31,10 +30,7 @@ try:
 except AttributeError:
     pass
 
-# The build reads these four headings and nothing else will do — the planner's case
-# template writes them since CLI line 1.201; a hand-written or older design may not.
-SECTIONS = ["## Section 1: Case Definition", "## Section 2: Stages & Tasks",
-            "## Section 3: Personas & App Views", "## Section 4: Integrations"]
+# Chapter headings are the planner's to check (SHAPE-5): its template moves between lines.
 SUBHEADS = ["### Case Metadata", "### Case Variables", "### Case Exit Conditions"]
 # `uip maestro case task-types list` prints the current set; the four on the last line arrived with skills 1.207.
 TASK_TYPES = {"action", "process", "agent", "rpa", "api-workflow", "function", "business-rule",
@@ -141,13 +137,9 @@ def words(s):
 
 
 def check_structure(text, r):
-    for h in SECTIONS:
-        if h not in text:
-            r.add("FAIL", "SHAPE-1", f"missing heading {h!r} — the build reads these four verbatim. "
-                                     "a design without them is built thinly rather than refused")
     for h in SUBHEADS:
         if h not in text:
-            r.add("FAIL", "SHAPE-2", f"missing {h!r} under Section 1")
+            r.add("FAIL", "SHAPE-2", f"missing heading {h!r}")
     ts = tasks_of(text)
     if not ts:
         r.add("FAIL", "SHAPE-3", "no `##### Task N.M:` detail blocks. A summary table is not a design — "

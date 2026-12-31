@@ -48,7 +48,7 @@ Start your coding agent **in this folder** — `AGENTS.md` and `CLAUDE.md` are p
 
 | Block | You produce | Done when | Go and look at it |
 |---|---|---|---|
-| **1 · [Design](1-design/prompt.md)** | `sdd.md` — the architecture | a solution architect could hand it to a developer and walk away | the document — read Section 2 and see whether the stages match how a claim really moves |
+| **1 · [Design](1-design/prompt.md)** | `sdd.md` — the architecture | a solution architect could hand it to a developer and walk away | the document — read *Solution Flow* and see whether the stages match how a claim really moves |
 | **2 · [Plan](2-plan/prompt.md)** | `tasks.md` — what gets built in what order | the list works top to bottom with nothing blocked by something below it | the list — every generation task should be followed by something that checks it |
 | **3 · Build** — six runs, in order | | | |
 | &nbsp;&nbsp;a · [Extraction](3a-extraction/prompt.md) | the shared IXP project proven on a real form | two unlabelled forms come back complete | the extraction result over a real form, field by field, with its confidence |

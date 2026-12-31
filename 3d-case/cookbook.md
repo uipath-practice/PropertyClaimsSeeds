@@ -14,12 +14,12 @@ uip maestro case sdd resolve sdd.md --out tasks/registry-resolved.json
 uip maestro case sdd convert sdd.md --resolved tasks/registry-resolved.json --out <project>/caseplan.case
 ```
 
-- **`Data.Unresolved[]` is the work left.** Fix a shape in `sdd.md` and re-convert before patching it; every patch lives in one `regen.sh` (convert, splices, patches below, `bindings sync`, the drop in *What bites*). Convert reads the plan already at `--out` and re-mints the case and task ids each run: copy the `init` seed over it first.
-- **Convert types every output `string`** and strict accepts it: set each `rpa` output to the type `uip maestro case tasks describe --type rpa --id <id>` reports (after `uip maestro case registry pull`), each Agent output to its `entry-points.json` type. A script output typed `jsonSchema` arrives as an object: stringify it for a string Agent input.
+- **`Data.Unresolved[]` is the work left.** Fix a shape in `sdd.md` and re-convert before patching it; every patch lives in one `regen.sh` (convert, splices, patches below, `bindings sync`, the drop in *What bites*). Convert re-mints the case and task ids each run: set them back in the script.
+- **Convert can type an `rpa` output `string`** (a file, a boolean) and strict accepts it: set each to the type `uip maestro case tasks describe --type rpa --id <id>` reports (after `uip maestro case registry pull`), each Agent output to its `entry-points.json` type. A script output typed `jsonSchema` arrives as an object: stringify it for a string Agent input.
 - **Convert can key a gate's output with another case variable's id** (`settlementJson`, `reviewerNotes`, `reviewedAt`, on either gate): rename it with convert's suffix (`settlementJson1`).
 - **SLA escalations**: convert writes generic names, so set the SDD's in the script; it reads stage SLA recipients only from columns headed `At-Risk Action` and `Breach Action`, each cell `Notify: Email:<address>`.
 - **An Agent's folder in `sdd.md` is `solution_folder`**; prose there lands in the binding and makes `sdd resolve` ambiguous. Run `registry pull --solution-id <id>` before `resolve`, or it sees none of them; add `--force` when a describe still finds nothing.
-- **The app's schema read back** (T10): `uip maestro case tasks describe --type action --id <app deployment id>`; the outcomes are the options of output `Action`.
+- **The app's schema read back**: `uip maestro case tasks describe --type action --id <app deployment id>`; the outcomes are the options of output `Action`.
 
 **The gates**:
 
@@ -64,7 +64,7 @@ Run the checker as it ships; the **full** validator (never `--skeleton-v2`) must
 
 ## Writing to a folder-scoped entity: use the V3 activities
 
-V2 activities resolve entity names at tenant level only (`[102003] … not found at tenant level`). Ask `uip maestro case spec` for `CreateEntityRecord_V3` / `UpdateEntityRecord_V3` by `--object-name`, `entityScope: folder`.
+V2 activities resolve entity names at tenant level only (`[102003] … not found at tenant level`). Ask `uip maestro case spec` for `CreateEntityRecord_V3` / `UpdateEntityRecord_V3` as `--object-name`, `entityScope: folder`; the entity goes in `--input-details`, never in `--object-name`.
 
 - **Spell every parameter as `uip is resources describe uipath-uipath-dataservice <object> --operation <op>` says on the day.** The connector ignores an unknown name, and the write fails as *not found at tenant level*. The update's operation is `Replace`, and its `sdd.md` rows are named `entityScope`, `folderEntityName`, `folderEntityName_folderKey`.
 - **Entity name and folder key are literals** (`ClaimCase<seat>`, the seat folder GUID) in `sdd.md` and the plan, never an entity binding (it writes to the twin). `case spec` needs the entity name: pass it, write the literal into the plan in the script, and drop the twin resource the spec adds.
@@ -75,5 +75,5 @@ V2 activities resolve entity names at tenant level only (`[102003] … not found
 
 | Issue | Fix |
 |---|---|
-| Tasks start on stage entry despite their own entry conditions | Tasks sharing one task set lose their `entryConditions` in the compiled `caseplan.case.bpmn`: give each conditioned task its own set and grep the compiled file for each rule id. |
+| Tasks start on stage entry despite their own entry conditions | Tasks sharing one task set lose their `entryConditions` in the compiled `caseplan.case.bpmn`: give each conditioned task its own set, and look for each rule in the compiled file's `caseDeterministicRules` (the file also embeds the whole plan, so a plain search always finds it). |
 | Two `entryConditions` on one element, meant as alternatives | They are **ANDed**, on stages too: merge them into one condition, one DNF group per row. |

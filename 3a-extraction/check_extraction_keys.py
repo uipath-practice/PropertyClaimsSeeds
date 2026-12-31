@@ -567,7 +567,9 @@ def main():
             bad += 1
 
     print()
-    print("every path resolves" if not bad else f"{bad} problem(s)")
+    print("every path it could follow resolves" if not bad else f"{bad} problem(s)")
+    if seen:
+        print(f"{len(seen)} NOTE(s) above were NOT checked -- run the script that reads the form on this payload, and see that every key it reads exists")
     if empty:
         print(f"{empty} empty value(s) -- confirm each is blank on the form itself; the design must tolerate it")
     return 0 if not bad else 1

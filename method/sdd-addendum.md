@@ -1,6 +1,6 @@
 # SDD addendum — the two sections the seed adds to the planner's template
 
-`uipath-planner` writes the Case Management SDD from its own template, and that template is what the case build reads. It has no data-model section and no channel back to the PDD, and both are load-bearing here: the claim entity is the contract every component binds to, and a design that changes the process has to say so where the PDD's owner will see it. The planner's template is a **superset contract** — extra sections are allowed — so `1-design` asks for these two to be added after `## Section 4: Integrations`, headings exactly as written.
+`uipath-planner` writes the Case Management SDD from its own template, and that template is what the case build reads. It has no data-model section and no channel back to the PDD, and both are load-bearing here: the claim entity is the contract every component binds to, and a design that changes the process has to say so where the PDD's owner will see it. The planner's template is a **superset contract** — extra sections are allowed — so `1-design` asks for these two to be added after `## 7. Systems and Integrations`, headings exactly as written.
 
 **Why the Write-Ownership Matrix matters more than it looks.** A design once gave three columns to their producers in the entity table and to a later task in the matrix; the build followed the matrix, and that task was handed three 10,000-character inputs it never read and could not start. `1-design/check_sdd.py` (`OWN-1`) compares the two tables — it can only do that if both exist.
 
